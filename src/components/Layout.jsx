@@ -36,7 +36,7 @@ export function DemoBanner() {
   if (!settings?.preview) return null
   return (
     <div className="bg-stone-800 px-4 py-1.5 text-center text-[0.7rem] text-white/90">
-      Preview only · Test orders stay local and will not ship.
+      Preview only · Sample checkout. No orders will be shipped.
     </div>
   )
 }

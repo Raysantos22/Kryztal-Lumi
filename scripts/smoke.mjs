@@ -48,7 +48,11 @@ async function checkout(browser, device, viewport, qty, oldPath) {
     page.setDefaultTimeout(10000)
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(origin + '/')
-    await expect(page.getByText(/Preview only · Test orders/).first()).toBeVisible()
+    await expect(page.getByText(/Preview only · Sample checkout/).first()).toBeVisible()
+    if (sample) {
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content',/noindex/)
+      await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0)
+    }
     await checkLayout(page, device + '-home')
     const catalog = !sample && page.waitForResponse(origin + '/api/catalog')
     await page.goto(origin + oldPath+'?source=test')

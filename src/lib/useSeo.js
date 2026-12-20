@@ -22,10 +22,10 @@ const absolute = (url) => (!url || /^(https?:|data:)/.test(url) ? url : `${SITE_
 // Per-page <title>, description, Open Graph tags and optional JSON-LD
 // structured data (e.g. Product on the product page).
 export function useSeo({ title, description, image, type = 'website', jsonLd = null, noindex = false }) {
-  const ld = jsonLd ? JSON.stringify(jsonLd) : null
+  const ld = jsonLd && !import.meta.env.KL_SAMPLE ? JSON.stringify(jsonLd) : null
   useEffect(() => {
     const fullTitle = title ? `${title} · Kryztal Lumi` : 'Kryztal Lumi — Magic Blush Lip Balm'
-    document.title = fullTitle
+    document.title = import.meta.env.KL_SAMPLE ? 'Preview · '+fullTitle : fullTitle
     setMeta('name', 'description', description)
     setMeta('property', 'og:title', fullTitle)
     setMeta('property', 'og:description', description)

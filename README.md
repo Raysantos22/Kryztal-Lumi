@@ -4,7 +4,7 @@ The current storefront is a Vite app with one Vercel function. Magic Blush costs
 
 ## Try checkout
 
-- Vercel preview branches use sample addresses and a test receipt in this browser tab. They make no POS requests.
+- Vercel preview branches and deployments explicitly built with `MODE=sample` use sample addresses and a test receipt in this browser tab. They make no POS requests.
 - For local testing run `npm ci`, `npm test`, `npm run build` and `npm run preview`. In another terminal, run `npm run smoke`. This uses the in-memory test database and simulated inventory.
 - Run `npm run build:sample` followed by `npm run preview` and `node scripts/smoke.mjs --sample` to test the browser-only demo.
 - `node scripts/check-pos.mjs` accepts the shop key on standard input for a read-only catalog check. Keep secrets out of shell history, Git, client variables and preview deployments.
