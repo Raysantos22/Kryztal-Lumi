@@ -1,4 +1,4 @@
-import { SINGLE } from '../src/lib/pricing.js'
+import { GLOSS, SINGLE } from '../src/lib/pricing.js'
 const unique = (rows, description) => {
   if (rows.length !== 1 || !/^[\w-]{1,90}$/.test(String(rows[0]?.id || ''))) throw new Error('Select exactly one ' + description + ' in POS before connecting.')
   return String(rows[0].id)
@@ -10,5 +10,8 @@ export function selectCatalog(data,shop) {
   const variations=data.variations.filter(v=>v.price===SINGLE && /^Kryztal Lumi Magic Blush Lip Balm(?:$| · )/i.test(v.name)
     && (!v.productCode || v.productCode === 'KL-MAGIC-BLUSH')
     && (!v.sku || v.sku === 'prry6wvb'))
-  return {shop,warehouse:unique(warehouses,'Default warehouse'),variation:unique(variations,'Magic Blush variation at PHP 549')}
+  const gloss=data.variations.filter(v=>v.price===GLOSS && /^Kryztal Lumi Magic Lip Gloss(?:$| · )/i.test(v.name)
+    && (!v.productCode || v.productCode === 'KL-MAGIC-GLOSS')
+    && (!v.sku || v.sku === 'KL-GLOSS-01'))
+  return {shop,warehouse:unique(warehouses,'Default warehouse'),variation:unique(variations,'Magic Blush'),glossVariation:unique(gloss,'Magic Lip Gloss')}
 }

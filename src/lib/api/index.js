@@ -1,5 +1,6 @@
 import { createSampleApi } from './sample.js'
-import { product, settings } from '../../content/store.js'
+import { stockedProducts, settings } from '../../content/store.js'
+import { SHIPPING } from '../pricing.js'
 import { ApiError } from './errors.js'
 
 async function request(path, body) {
@@ -40,13 +41,13 @@ function getKey() {
 
 const checkoutApi = {
   async getSettings() {return {...settings,preview:(await inventory()).preview}},
-  async listProducts() {return [{...product,stock:(await inventory()).stock}]},
+  async listProducts() {return stockedProducts(await inventory())},
   async getProduct(slug) {
-    return slug === product.slug ? (await api.listProducts())[0] : null
+    return (await api.listProducts()).find(p=>p.slug===slug) || null
   },
   async listCategories() {return []},
   async listCommunity() {return []},
-  async listShippingZones() {return [{name:'Philippines',fee:0}]},
+  async listShippingZones() {return [{name:'Philippines',fee:SHIPPING}]},
   async locations(level,province='',city='') {
     return request('locations?' + new URLSearchParams({level,province,city}))
   },

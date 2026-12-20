@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { Banknote, ChevronRight, Smartphone, Truck } from 'lucide-react'
-import { api } from '../lib/api/index.js'
-import { useAsync } from '../lib/useAsync.js'
+import OrderOptions from '../components/OrderOptions.jsx'
 import { useStore } from '../lib/StoreContext.jsx'
 import { useBag } from '../lib/BagContext.jsx'
 import { useSeo } from '../lib/useSeo.js'
 import { SITE_URL } from '../lib/config.js'
-import { activeVariants, availableStock, hasVariants, priceRange, productBadges, productImages } from '../lib/catalog.js'
+import { activeVariants, availableStock, hasVariants, productBadges, productImages, singleProductQuote } from '../lib/catalog.js'
 import { formatMoney } from '../lib/format.js'
-import { PAIR, totalFor } from '../lib/pricing.js'
+import { quote } from '../lib/pricing.js'
 import { FEATURES, HOW_TO, LAUNCH_SLUG, SHADE } from '../content/crystalBlush.js'
-import { ErrorBox, Loading, ProductBadges, QuantityInput } from '../components/ui.jsx'
+import { ProductBadges } from '../components/ui.jsx'
 import { FeatureList } from '../components/Features.jsx'
 import Gallery from '../components/Gallery.jsx'
 import OrderForm, { BenefitList, PriceBlock } from '../components/OrderForm.jsx'
@@ -73,44 +72,34 @@ function useViewportPosition(ref, enabled = true) {
 
 export default function Product() {
   const { slug } = useParams()
-  const { settings, products } = useStore()
-  const { add, setOpen } = useBag()
+  const { products } = useStore()
+  const { search } = useLocation()
+  const product = products.find(item => item.slug === slug)
+  if (!product) return <NotFound />
+  return <ProductDetail key={slug + search} product={product} startDuo={new URLSearchParams(search).get('duo')==='1'} />
+}
+
+function ProductDetail({product, startDuo}) {
+  const { settings, products, reload } = useStore()
+  const { add } = useBag()
   const { hash } = useLocation()
-  // Use the gallery and description immediately while refreshing the POS
-  // inventory. Refresh again after a stock adjustment in checkout.
-  const listed = products.find((item) => item.slug === slug)
-  const { data: detail, loading, error, reload } = useAsync(() => api.getProduct(slug), [slug, listed?.stock])
-  const product = detail?.slug === slug && !loading ? detail : listed
-  const [variantId, setVariantId] = useState(null)
-  const [qty, setQty] = useState(1)
+  // Both products need current stock, including when the shopper selects a Duo.
+  useEffect(() => { reload() }, [reload])
+  const [prices, setPrices] = useState(() => startDuo ? quote(1,1) : singleProductQuote(product))
   const [formOpen, setFormOpen] = useState(false)
   const buyRef = useRef(null)
   const formRef = useRef(null)
   const buyPos = useViewportPosition(buyRef, !!product)
   const formPos = useViewportPosition(formRef, formOpen)
 
-  const variants = useMemo(() => activeVariants(product), [product])
-  useEffect(() => {
-    // Preselect the first variant that is in stock.
-    const first = variants.find((v) => !product?.track_stock || v.stock > 0) || variants[0]
-    setVariantId(first?.id || null)
-  }, [variants, product?.track_stock])
-
   const images = useMemo(() => productImages(product), [product])
-  const variant = variants.find((v) => v.id === variantId) || null
-  const needsVariant = variants.length > 0
-  const stock = product ? availableStock(product, needsVariant ? variant : null) : 0
-  const soldOut = stock <= 0
-  const maxQty = product ? Math.max(1, Math.min(stock === Infinity ? 99 : stock, product.max_per_order)) : 1
-  const badges = product ? productBadges(product, { lowStockThreshold: settings?.low_stock_threshold, variant: needsVariant ? variant : null }) : []
-  const price = variant ? variant.price : product?.price
-  const isLaunch = product?.slug === LAUNCH_SLUG
-  const subtotal = isLaunch ? totalFor(qty) : Number(price) * qty
-
-  // Keep the quantity valid when stock or the variant changes.
-  useEffect(() => {
-    setQty((q) => Math.min(Math.max(1, q), maxQty))
-  }, [maxQty])
+  const soldOut = availableStock(product) <= 0
+  const disabled = products.some(p => prices[p.kind] > availableStock(p))
+  const badges = productBadges(product, { lowStockThreshold: settings?.low_stock_threshold })
+  const isLaunch = product.slug === LAUNCH_SLUG
+  const isDuo = prices.discount > 0
+  const compareAt = isDuo ? prices.subtotal + prices.discount : (product.compare_at_price || 0) * prices.qty
+  const other = products.find(p => p.id !== product.id)
 
   useSeo({
     title: product ? `${product.name}${product.subtitle ? ` — ${product.subtitle}` : ''}` : 'Product',
@@ -137,26 +126,10 @@ export default function Product() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product?.slug, hash, soldOut])
 
-  if (loading && !product) return <Loading />
-  if (error)
-    return (
-      <div className="container-page py-16">
-        <ErrorBox error={error} onRetry={reload} />
-      </div>
-    )
-  if (!product) return <NotFound />
-
-  const addToBag = () => {
-    if (needsVariant && !variant) return
-    add(product.id, variant?.id || null, qty)
-    setOpen(true)
-  }
-  const { min, max } = priceRange(product)
-  const disabled = soldOut || (needsVariant && !variant)
   const description = paragraphs(product.description)
   const howTo = product.details?.trim()
   // Shown once the buy box is scrolled past, hidden while the form is on screen.
-  const showSticky = !soldOut && buyPos === 'above' && !(formOpen && formPos === 'in')
+  const showSticky = !disabled && buyPos === 'above' && !(formOpen && formPos === 'in')
 
   return (
     <div className="pb-24 md:pb-20">
@@ -186,58 +159,21 @@ export default function Product() {
           {description[0] && <p className="mt-4 leading-relaxed text-ink">{description[0]}</p>}
 
           <div className="mt-5" data-testid="product-price" aria-live="polite" aria-atomic="true">
-            {needsVariant && min !== max ? (
-              <p className="font-sans text-3xl font-semibold text-rose-700 tabular-nums">
-                {formatMoney(min)} – {formatMoney(max)}
-              </p>
-            ) : (
-              <PriceBlock price={subtotal} compareAt={product.compare_at_price * qty} />
+            {isDuo && <p className="mb-1 text-sm font-medium text-rose-700">Duo · 1 Magic Blush + 1 Magic Lip Gloss</p>}
+            <PriceBlock price={prices.subtotal} compareAt={compareAt} />
+            {prices.shipping > 0 && (
+              <p className="mt-1 text-sm text-ink">+ {formatMoney(prices.shipping)} shipping · <strong>{formatMoney(prices.total)} on delivery</strong></p>
             )}
           </div>
           <p className="mt-2 flex items-center gap-2 text-sm" data-testid="availability">
-            <span className={`h-2 w-2 rounded-full ${soldOut ? 'bg-stone-400' : 'bg-emerald-600'}`} aria-hidden="true" />
-            {soldOut ? 'Sold out' : 'In stock'}
+            <span className={`h-2 w-2 rounded-full ${disabled ? 'bg-stone-400' : 'bg-emerald-600'}`} aria-hidden="true" />
+            {soldOut ? 'Sold out' : disabled ? 'Selection unavailable' : 'In stock'}
           </p>
 
           <div ref={buyRef} className="mt-6 space-y-4">
-            {needsVariant && (
-              <div>
-                <label htmlFor="pdp-variant" className="label">
-                  {product.variant_label}
-                </label>
-                <select
-                  id="pdp-variant"
-                  className="input h-12"
-                  value={variantId || ''}
-                  onChange={(e) => {
-                    setVariantId(e.target.value)
-                    setQty(1)
-                  }}
-                >
-                  {variants.map((v) => (
-                    <option key={v.id} value={v.id} disabled={product.track_stock && v.stock <= 0}>
-                      {v.name} — {formatMoney(v.price)}
-                      {product.track_stock && v.stock <= 0 ? ' (sold out)' : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-            {!soldOut && (
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-2 min-[390px]:gap-x-4">
-                <span className="text-sm font-medium text-noir max-[349px]:sr-only">Quantity</span>
-                <QuantityInput value={qty} onChange={setQty} max={maxQty} label="Quantity" />
-                {isLaunch && maxQty >= 2 && (
-                  <button
-                    type="button"
-                    className="min-h-11 rounded-full border border-rose-200 px-2 text-sm font-medium text-rose-700 min-[390px]:px-3 hover:bg-blush-100 aria-pressed:border-rose-500 aria-pressed:bg-blush-100"
-                    aria-pressed={qty === 2}
-                    onClick={() => setQty(2)}
-                  >
-                    2 for {formatMoney(PAIR)}
-                  </button>
-                )}
-              </div>
+            {!soldOut && <OrderOptions product={product} prices={prices} onChange={setPrices} compact />}
+            {disabled && !soldOut && (
+              <p role="alert" className="text-sm text-rose-700">This selection is unavailable. Choose another option.</p>
             )}
             <div className="flex flex-col gap-3 sm:flex-row">
               <button
@@ -250,7 +186,7 @@ export default function Product() {
               >
                 {soldOut ? 'Sold out' : 'Order now'}
               </button>
-              <button type="button" className="btn-outline flex-1" onClick={addToBag} disabled={disabled}>
+              <button type="button" className="btn-outline flex-1" onClick={() => add(prices)} disabled={disabled}>
                 Add to bag
               </button>
             </div>
@@ -265,8 +201,9 @@ export default function Product() {
                   <Smartphone className="h-4 w-4 text-rose-600" aria-hidden="true" /> Pay ahead with GCash at checkout
                 </li>
               )}
-              <li className="flex items-center gap-2.5">
-                <Truck className="h-4 w-4 text-rose-600" aria-hidden="true" /> Free shipping nationwide ·{' '}
+              <li className="flex flex-wrap items-center gap-2.5">
+                <Truck className="h-4 w-4 text-rose-600" aria-hidden="true" />
+                {prices.shipping ? 'Free shipping on two glosses' : 'Free shipping nationwide'}
                 <Link to="/shipping-returns" className="underline decoration-rose-300 underline-offset-2 hover:text-noir">
                   Delivery details
                 </Link>
@@ -284,18 +221,16 @@ export default function Product() {
                 <p className="mt-1 mb-5 text-sm text-muted">
                   {settings?.cod_enabled ? 'No account or card needed. You pay the courier when your order arrives.' : 'No account needed.'}
                 </p>
-                <OrderForm
-                  key={product.id}
-                  product={product}
-                  qty={qty}
-                  onQtyChange={setQty}
-                  variantId={needsVariant ? variantId : undefined}
-                  onVariantChange={needsVariant ? setVariantId : undefined}
-                />
+                <OrderForm product={product} prices={prices} onChoice={setPrices} />
               </section>
             )}
           </div>
 
+          {other && (
+            <Link to={`/product/${other.slug}`} className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-rose-700 underline-offset-4 hover:underline">
+              Explore {other.name} <ChevronRight size={15} aria-hidden="true" />
+            </Link>
+          )}
           {product.highlights?.length > 0 && !isLaunch && (
             <div className="mt-8 border-t border-rose-100 pt-6">
               <BenefitList items={product.highlights} />
@@ -374,7 +309,7 @@ export default function Product() {
           )}
           <Section title={settings?.returns_policy ? "Shipping & returns" : "Shipping & payment"}>
             <p>
-              Shipping is free throughout the Philippines. Pay the courier in cash when your order arrives.
+              {settings?.shipping_policy} Pay the courier in cash when your order arrives.
             </p>
             {settings?.returns_policy && <p className="mt-3 whitespace-pre-line">{settings.returns_policy}</p>}
             <Link to="/shipping-returns" className="mt-3 inline-block text-rose-700 underline underline-offset-4">
@@ -394,12 +329,11 @@ export default function Product() {
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-noir">
-                {product.name}
-                {variant ? ` · ${variant.name}` : ''}
+                {isDuo ? 'Blush + Gloss Duo' : product.name}
               </p>
               <p className="text-sm text-muted tabular-nums">
-                {qty > 1 ? `${qty} pieces · ` : ''}
-                {formatMoney(subtotal)}
+                {prices.qty > 1 ? `${prices.qty} pieces · ` : ''}
+                {formatMoney(prices.total)}{prices.shipping ? ' delivered' : ''}
               </p>
             </div>
             <button type="button" className="btn-solid min-h-11 px-6 text-sm" onClick={() => openForm()}>

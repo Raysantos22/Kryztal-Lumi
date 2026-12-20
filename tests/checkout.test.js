@@ -7,7 +7,7 @@ const phone = '09000000000'
 function order(fields = {}) {
   const { customer, ...rest } = fields
   return {
-    key: crypto.randomUUID(), product: 'magic-blush', qty: 1, method: 'cod',
+    key: crypto.randomUUID(), blush: 1, gloss: 0, method: 'cod',
     customer: {
       name: 'TEST DO NOT SHIP', phone, address_line: 'Sample Street', landmark: 'Gate A',
       province_id: 'P', district_id: 'D', commune_id: 'C', ...customer,
@@ -32,16 +32,17 @@ function setup(stock = 200) {
     'communes:P2:D3': [['C3', 'Lahug']],
   }
   const pos = {
-    stock,
+    stock, glossStock: 20,
     async locations(level, p, d) {
       return (areas[[level, p, d].filter(Boolean).join(':')] || []).map(([id, name]) => ({ id, name }))
     },
     async catalog() {
-      return { stock: this.stock, unit: 549, scale: 100, warehouseId: 'wh', productId: 'prod', variationId: 'sku' }
+      return { stock: this.stock, glossStock: this.glossStock, unit: 419, scale: 100, warehouseId: 'wh', productId: 'prod', variationId: 'sku' }
     },
     async create(input) {
       calls.push(input)
-      this.stock -= input.qty
+      this.stock -= input.blush
+      this.glossStock -= input.gloss
       return { id: String(calls.length), status: 0, cod: input.total }
     },
     async lookup(id, scale) {
@@ -63,10 +64,10 @@ test('Double-clicks share a single POS write and a retry after restart returns t
   const input = order()
   const [receipt, repeat] = await Promise.all([service.submit(input), service.submit(structuredClone(input))])
   assert.deepEqual(repeat, receipt)
-  assert.equal(receipt.total, 549)
+  assert.equal(receipt.total, 419)
   assert.equal(receipt.status, 'new')
   assert.deepEqual(await new Checkout(storage, pos).submit(input), receipt)
-  await assert.rejects(service.submit({ ...input, qty: 2 }), pending)
+  await assert.rejects(service.submit({ ...input, blush: 2 }), pending)
   await assert.rejects(service.submit({ ...input, customer: { ...input.customer, name: 'Another customer' } }), pending)
   assert.equal(calls.length, 1)
   assert.equal(pos.stock, 0)
@@ -74,28 +75,28 @@ test('Double-clicks share a single POS write and a retry after restart returns t
 
 test('Two intentional orders for one customer have separate references and inventory deductions', async () => {
   const { service, calls, pos } = setup(4)
-  const [first, second] = await Promise.all([service.submit(order({ qty: 2 })), service.submit(order({ qty: 2 }))])
+  const [first, second] = await Promise.all([service.submit(order({ blush: 2 })), service.submit(order({ blush: 2 }))])
   assert.notEqual(first.order_no, second.order_no)
   assert.equal(calls.length, 2)
   assert.deepEqual(calls.map(c => c.ref), [first.order_no, second.order_no])
-  assert.deepEqual(calls.map(c => c.total), [1000, 1000])
+  assert.deepEqual(calls.map(c => c.total), [838, 838])
   assert.equal(pos.stock, 0)
 })
 
 test('Only catalog data, validated locations and server prices reach the POS', async () => {
   const { service, calls } = setup()
   const receipt = await service.submit(order({
-    qty: 2, total: 0, cod: 1, discount: 999, shipping_fee: -20, ref: 'FORGED',
+    blush: 2, total: 0, cod: 1, discount: 999, shipping_fee: -20, ref: 'FORGED',
     catalog: { stock: 999, unit: 1 }, warehouse_id: 'wrong', variation_id: 'wrong',
     items: [{ variation_id: 'wrong', quantity: 99 }],
     customer: { phone: '+63 900 000 0000', province: 'wrong', city: 'wrong', barangay: 'wrong', shop_id: 777 },
   }))
-  assert.equal(receipt.total, 1000)
+  assert.equal(receipt.total, 838)
   assert.equal(receipt.quantity, 2)
   assert.match(receipt.order_no, /^KL-[0-9A-F]{16}$/)
   assert.deepEqual(calls[0], {
-    ref: receipt.order_no, total: 1000, qty: 2,
-    catalog: { stock: 200, unit: 549, scale: 100, warehouseId: 'wh', productId: 'prod', variationId: 'sku' },
+    ref: receipt.order_no, total: 838, qty: 2, blush: 2, gloss: 0,
+    catalog: { stock: 200, glossStock: 20, unit: 419, scale: 100, warehouseId: 'wh', productId: 'prod', variationId: 'sku' },
     customer: { ...order().customer, province: 'Laguna', city: 'Calamba', barangay: 'Real' },
   })
 })
@@ -103,7 +104,8 @@ test('Only catalog data, validated locations and server prices reach the POS', a
 test('Invalid payment, quantity, mobile, product, address, or request key is rejected before checkout', async () => {
   const { service, calls, entries } = setup()
   for (const fields of [
-    ...[0, 3, -1, 1.5, '2', true, null].map(qty => ({ qty })),
+    ...[0, 3, -1, 1.5, '2', true, null].map(blush => ({ blush })),
+    ...[3, -1, 1.5, "2", true, null].map(gloss => ({ gloss })),
     ...['', '021234567', '09123', '09000000000x', '+1 555 555 5555', 9000000000].map(value => ({ customer: { phone: value } })),
     { method: 'gcash' }, { method: null }, { product: 'crystal-blush' },
     { key: 'not-a-valid-key' }, { key: [crypto.randomUUID()] }, { website: 'bot-filled' },
@@ -125,7 +127,7 @@ test('Locations must match the chosen province and city, even after lists are ca
   await assert.rejects(service.locations('warehouses'), invalid)
   assert.equal(entries.size, 0)
   assert.equal(calls.length, 0)
-  assert.equal((await service.submit(order())).total, 549)
+  assert.equal((await service.submit(order())).total, 419)
 })
 
 test('A fresh stock check serializes competing orders for the last piece', async () => {
@@ -140,20 +142,20 @@ test('A fresh stock check serializes competing orders for the last piece', async
 
 test('Unknown or insufficient stock never sends a write or blocks a later valid retry', async () => {
   const { service, calls, entries, pos } = setup()
-  const input = order({ qty: 2 })
+  const input = order({ blush: 2 })
   for (pos.stock of [null, NaN, '200', 0, 1]) {
     await assert.rejects(service.submit(input), expectedError(409, 'out_of_stock'))
   }
   assert.equal(calls.length, 0)
   assert.equal(entries.size, 0)
   pos.stock = 2
-  assert.equal((await service.submit(input)).total, 1000)
+  assert.equal((await service.submit(input)).total, 838)
 })
 
 test('Uncertain writes stay pending across restarts and never replay or produce false receipts', async () => {
   for (const result of [
-    new Error('Simulated upstream timeout'), { status: 0, cod: 549 }, { id: '1', status: 0, cod: 5 },
-    { id: '1', status: 6, cod: 549 }, { id: '1', status: 7, cod: 549 },
+    new Error('Simulated upstream timeout'), { status: 0, cod: 419 }, { id: '1', status: 0, cod: 5 },
+    { id: '1', status: 6, cod: 419 }, { id: '1', status: 7, cod: 419 },
   ]) {
     const { service, pos, storage, entries } = setup()
     let attempts = 0
@@ -191,7 +193,7 @@ test('Tracking needs both identifiers and hides personal details and internal ID
   const ref = receipt.order_no
   const latest = await service.track({ ref: ref.toLowerCase(), phone: '+639000000000' })
   assert.deepEqual(latest, {
-    order_no: ref, quantity: 1, total: 549, created_at: receipt.created_at, status: 'shipped',
+    order_no: ref, quantity: 1, blush: 1, gloss: 0, shipping: 0, total: 419, created_at: receipt.created_at, status: 'shipped',
     tracking_no: 'DUMMY-123', preview: false,
   })
   const stored = JSON.stringify([...entries.values()])
@@ -202,4 +204,30 @@ test('Tracking needs both identifiers and hides personal details and internal ID
   ]) await assert.rejects(service.track(input), missing)
   pos.lookup = async (...args) => ({ ...await validLookup(...args), id: '999' })
   await assert.rejects(service.track({ ref, phone }), missing)
+})
+
+test('A retry cannot turn a gloss into a blush or use the same key for another basket', async () => {
+  const { service, pos, calls } = setup(1)
+  const input = order({blush: 0, gloss: 1})
+  const one = await service.submit(input)
+  assert.equal(one.total, 369)
+  assert.equal(one.shipping, 80)
+  await assert.rejects(service.submit({...input, blush: 1, gloss: 0}), pending)
+  assert.deepEqual(await service.submit(input), one)
+  assert.equal(pos.glossStock, 19)
+  assert.equal(pos.stock, 1)
+  assert.equal(calls.length, 1)
+})
+
+test('Selling the last gloss in a Duo stops a second Duo without consuming another blush', async () => {
+  const { service, pos, calls } = setup(2)
+  pos.glossStock = 1
+  const one = await service.submit(order({gloss: 1}))
+  assert.equal(one.total, 619)
+  assert.equal(one.shipping, 0)
+  await assert.rejects(service.submit(order({gloss: 1})), expectedError(409, 'out_of_stock'))
+  assert.equal(calls.length, 1)
+  assert.equal(pos.stock, 1)
+  assert.equal(pos.glossStock, 0)
+  assert.equal((await service.submit(order())).total, 419)
 })

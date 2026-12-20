@@ -36,3 +36,7 @@ export function img(key, sizes = '100vw') {
 export const assetUrl = (key) => img(key).src
 const BY_URL = new Map(Object.entries(ASSETS).flatMap(([key, a]) => a.widths.map((w) => [variantUrl(a, w), key])))
 export const assetKeyForUrl = (url) => BY_URL.get(url) || null
+
+// The compact photos have large white margins. Keep the whole gloss tube
+// visible in its portrait photo, including the cap and the keychain loop.
+export const photoFit = url => assetKeyForUrl(url) ? 'object-cover object-[50%_46.5%]' : 'object-contain'

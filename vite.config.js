@@ -11,8 +11,8 @@ export default defineConfig(({mode}) => {
       name:'sample-label',
       transformIndexHtml(html) {
         return html.replace('<head>', '<head>\n    <meta name="robots" content="noindex, nofollow" />')
-          .replace('<title>Kryztal Lumi — Magic Blush Lip Balm</title>', '<title>Kryztal Lumi — Magic Blush preview</title>')
-          .replace('content="Kryztal Lumi — Magic Blush Lip Balm"', 'content="Kryztal Lumi — Magic Blush preview"')
+          .replace('<title>Kryztal Lumi — Magic Blush &amp; Magic Lip Gloss</title>', '<title>Kryztal Lumi — Magic Blush preview</title>')
+          .replace('content="Kryztal Lumi — Magic Blush &amp; Magic Lip Gloss"', 'content="Kryztal Lumi — Magic Blush preview"')
           .replace(/<meta (name="description"|property="og:description") content="[^"]*"/g,
             '<meta $1 content="Sample checkout only. No orders, payments or deliveries."')
       },

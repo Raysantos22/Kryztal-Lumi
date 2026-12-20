@@ -4,10 +4,11 @@ import { posHandler } from './handler.js'
 
 const pos=new Pancake({
   PANCAKE_SHOP_ID:selected.shop, PANCAKE_WAREHOUSE_ID:selected.warehouse,
-  PANCAKE_VARIATION_ID:selected.variation, PANCAKE_API_KEY:Deno.env.get('LUMI_PANCAKE_API_KEY'),
+  PANCAKE_VARIATION_ID:selected.variation, PANCAKE_GLOSS_VARIATION_ID:selected.glossVariation,
+  PANCAKE_API_KEY:Deno.env.get('LUMI_PANCAKE_API_KEY'),
 })
 
-// Only this server can claim a saved Magic Blush order. An ambiguous POS
+// Only this server can claim a saved storefront order. An ambiguous POS
 // response is reconciled by reference, without issuing a second POST.
 async function claim(ref:string) {
   const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')

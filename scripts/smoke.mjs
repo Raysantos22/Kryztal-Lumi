@@ -60,18 +60,18 @@ async function checkout(browser, device, viewport, qty, oldPath) {
     await expect(page).toHaveURL(origin + '/product/magic-blush?source=test')
     await expect(page.getByTestId('availability')).toHaveText('In stock')
     const price = page.getByTestId('product-price')
-    await expect(price).toContainText(formatMoney(549))
+    await expect(price).toContainText(formatMoney(419))
     await checkLayout(page, device + '-product')
 
     const increase = page.getByRole('button', {name: 'Increase quantity', exact: true})
     await increase.click()
     await expect(increase).toBeDisabled()
-    await expect(price).toContainText(formatMoney(1000))
+    await expect(price).toContainText(formatMoney(838))
     await page.locator('button[aria-controls="order-panel"]').click()
     const form = page.getByTestId('order-form')
-    await expect(form.getByTestId('order-total')).toHaveText(formatMoney(1000))
+    await expect(form.getByTestId('order-total')).toHaveText(formatMoney(838))
     if (qty === 1) await form.getByRole('button', {name: /^1 piece/}).click()
-    const total = qty === 1 ? 549 : 1000
+    const total = qty === 1 ? 419 : 838
     await expect(form.getByTestId('order-total')).toHaveText(formatMoney(total))
     if (sample) {
       await expect(form.getByLabel('Full name')).toHaveValue('Sample Customer')

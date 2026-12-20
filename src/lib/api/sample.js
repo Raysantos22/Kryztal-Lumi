@@ -1,24 +1,25 @@
-import { product, settings } from '../../content/store.js'
-import { totalFor } from '../pricing.js'
+import { stockedProducts, settings } from '../../content/store.js'
+import { quote, SHIPPING } from '../pricing.js'
 import { Simulation } from '../../../worker/simulation.js'
 
 // This module is only used by the design preview. Never send data over the network.
 export function createSampleApi() {
   const areas = new Simulation()
-  const item = {...product, stock:200}
+  const items = stockedProducts({stock:200,glossStock:200})
   return {
     async getSettings(){return {...settings,preview:true}},
-    async listProducts(){return [item]},
-    async getProduct(slug){return slug===item.slug ? item : null},
+    async listProducts(){return items},
+    async getProduct(slug){return items.find(p=>p.slug===slug) || null},
     async listCategories(){return []},
     async listCommunity(){return []},
-    async listShippingZones(){return [{name:'Philippines',fee:0}]},
+    async listShippingZones(){return [{name:'Philippines',fee:SHIPPING}]},
     locations:(...args)=>areas.locations(...args),
-    async createOrder({qty}){
-      const total = totalFor(qty)
-      if (!total) throw Error('Choose one or two items.')
+    async createOrder({blush,gloss}){
+      const prices = quote(blush,gloss)
+      if (!prices) throw Error('Check the quantity of each item.')
+      const {qty,shipping,total} = prices
       const order_no='KL-DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase()
-      const order={order_no,created_at:new Date().toISOString(),quantity:qty,total,preview:true,status:'new'}
+      const order={order_no,created_at:new Date().toISOString(),blush,gloss,quantity:qty,shipping,total,preview:true,status:'new'}
       try {sessionStorage.setItem('kl-sample:'+order_no, JSON.stringify(order))} catch { /* blocked */ }
       return order
     },

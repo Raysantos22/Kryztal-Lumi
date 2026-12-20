@@ -3,7 +3,7 @@
 // Frame the full compact inside the photograph’s white top and bottom margins.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, X, ZoomIn } from 'lucide-react'
-import { assetKeyForUrl, img } from '../content/assets.js'
+import { assetKeyForUrl, img, photoFit } from '../content/assets.js'
 import { useDialog } from '../lib/useDialog.js'
 import { ImagePlaceholder } from './ui.jsx'
 
@@ -68,7 +68,7 @@ function ZoomDialog({ images, index, setIndex, name, onClose }) {
             <img
               {...imgProps(image, '100vw')}
               alt={image.alt || name}
-              className="aspect-square w-[min(95vw,74dvh)] max-w-full object-cover object-[50%_46.5%] transition-transform duration-200"
+              className={`aspect-square w-[min(95vw,74dvh)] max-w-full ${photoFit(image.url)} transition-transform duration-200`}
               style={{ transform: zoomed ? 'scale(2.2)' : 'none', transformOrigin: origin }}
             />
           </button>
@@ -148,7 +148,7 @@ export default function Gallery({ images, name }) {
                 alt={image.alt || name}
                 width={p.width || 1200}
                 height={p.height || 1200}
-                className="aspect-square h-auto w-full object-cover object-[50%_46.5%]"
+                className={`aspect-square h-auto w-full ${photoFit(image.url)}`}
                 loading={i === 0 ? 'eager' : 'lazy'}
                 fetchPriority={i === 0 ? 'high' : undefined}
                 data-testid={i === active ? 'product-main-image' : undefined}
@@ -202,7 +202,7 @@ export default function Gallery({ images, name }) {
               aria-label={`Show photo ${i + 1}`}
               aria-current={i === active ? 'true' : undefined}
             >
-              <img {...imgProps(image, '80px')} alt="" className="h-full w-full object-cover object-[50%_46.5%]" loading="lazy" />
+              <img {...imgProps(image, '80px')} alt="" className={`h-full w-full ${photoFit(image.url)}`} loading="lazy" />
             </button>
           ))}
         </div>

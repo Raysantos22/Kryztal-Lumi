@@ -1,6 +1,38 @@
 -- Install as the schema owner after checkout.sql, checkout-role.sql and the
--- original shop migrations. Keep lumi_checkout outside the exposed schemas.
+-- original shop migrations, before claim-magic-order.sql. Keep lumi_checkout
+-- outside the exposed schemas.
 BEGIN;
+
+-- Both the save and the dispatch gate require an exact match to one of the
+-- eight possible baskets. Compare JSON numbers directly, without coercing
+-- strings, truncating fractions or casting untrusted receipt fields.
+CREATE OR REPLACE FUNCTION lumi_checkout.magic_order_prices(p_entry jsonb)
+RETURNS TABLE (
+  blush int, gloss int, qty int, blush_total int, gloss_total int,
+  subtotal int, shipping_fee int, total int
+)
+LANGUAGE sql IMMUTABLE STRICT SET search_path = pg_catalog
+AS $prices$
+  WITH basket AS (
+    SELECT b.n AS blush, g.n AS gloss, b.n + g.n AS qty,
+           419 * b.n AS blush_total,
+           289 * g.n - 89 * least(b.n, g.n) AS gloss_total,
+           CASE WHEN b.n = 0 AND g.n = 1 THEN 80 ELSE 0 END AS shipping_fee
+      FROM generate_series(0, 2) AS b(n)
+      CROSS JOIN generate_series(0, 2) AS g(n)
+     WHERE b.n + g.n > 0
+       AND p_entry->'blush' = to_jsonb(b.n)
+       AND p_entry->'gloss' = to_jsonb(g.n)
+  )
+  SELECT b.blush, b.gloss, b.qty, b.blush_total, b.gloss_total,
+         b.blush_total + b.gloss_total, b.shipping_fee,
+         b.blush_total + b.gloss_total + b.shipping_fee
+    FROM basket AS b
+   WHERE p_entry->'qty' = to_jsonb(b.qty)
+     AND p_entry->'total' = to_jsonb(b.blush_total + b.gloss_total + b.shipping_fee)
+$prices$;
+REVOKE ALL ON FUNCTION lumi_checkout.magic_order_prices(jsonb)
+  FROM PUBLIC, anon, authenticated, service_role, lumi_checkout_app;
 
 CREATE OR REPLACE FUNCTION lumi_checkout.save_magic_order(
   p_shop text, p_owner uuid, p_entry jsonb, p_customer jsonb
@@ -11,8 +43,7 @@ SET search_path = pg_catalog, pg_temp
 AS $$
 DECLARE
   v_ref text := p_entry->>'ref';
-  v_qty int := CASE p_entry->'qty' WHEN '1'::jsonb THEN 1 WHEN '2'::jsonb THEN 2 END;
-  v_total int := CASE v_qty WHEN 1 THEN 549 WHEN 2 THEN 1000 END;
+  v_prices record;
   v_order_id uuid;
   v_constraint text;
 BEGIN
@@ -24,8 +55,9 @@ BEGIN
 
   -- Reject extra receipt fields, including any supplied POS ID, status,
   -- customer data or destination. Only server-validated area IDs are copied.
+  SELECT * INTO v_prices FROM lumi_checkout.magic_order_prices(p_entry);
   IF (
-    v_qty IS NOT NULL AND p_entry->'total' = pg_catalog.to_jsonb(v_total)
+    FOUND
     AND p_entry->'scale' IN ('1'::jsonb, '100'::jsonb)
     AND p_entry->'preview' = 'false'::jsonb
     AND v_ref ~ '^KL-[0-9A-F]{16}$'
@@ -34,7 +66,7 @@ BEGIN
     AND p_entry->>'fingerprint' ~ '^[0-9a-f]{64}$'
     AND pg_catalog.jsonb_typeof(p_entry->'verification') = 'string'
     AND p_entry->>'verification' ~ '^[0-9a-f]{64}$'
-    AND p_entry - ARRAY['ref','qty','total','scale','preview','when','fingerprint','verification'] = '{}'::jsonb
+    AND p_entry - ARRAY['ref','qty','blush','gloss','total','scale','preview','when','fingerprint','verification'] = '{}'::jsonb
   ) IS NOT TRUE THEN
     RAISE EXCEPTION 'Invalid pending receipt' USING ERRCODE = '22023';
   END IF;
@@ -80,16 +112,22 @@ BEGIN
     v_ref, 'new', 'cod', 'unpaid', pg_catalog.btrim(p_customer->>'name'), p_customer->>'phone',
     pg_catalog.btrim(p_customer->>'address_line'), pg_catalog.btrim(p_customer->>'barangay'),
     pg_catalog.btrim(p_customer->>'city'), pg_catalog.btrim(p_customer->>'province'),
-    NULLIF(pg_catalog.btrim(p_customer->>'landmark'), ''), 'Free shipping nationwide',
-    v_total, 0, v_total, 'PHP', (p_entry->>'when')::timestamptz
+    NULLIF(pg_catalog.btrim(p_customer->>'landmark'), ''),
+    CASE WHEN v_prices.shipping_fee = 0 THEN 'Free shipping nationwide' ELSE 'Standard shipping nationwide' END,
+    v_prices.subtotal, v_prices.shipping_fee, v_prices.total, 'PHP', (p_entry->>'when')::timestamptz
   ) RETURNING id INTO v_order_id;
 
-  -- Pancake handles stock. Do not reserve any of the legacy catalogue.
+  -- Pancake handles stock. Assign the pair discount to gloss and average
+  -- its net price across the line (one paired and one regular = 244.50).
   INSERT INTO public.order_items (
-    order_id, product_name, product_slug, unit_price, quantity, line_total, stock_reserved
-  ) VALUES (
-    v_order_id, 'Magic Blush Lip Balm', 'magic-blush', v_total::numeric / v_qty, v_qty, v_total, false
-  );
+    order_id, product_name, product_slug, unit_price, quantity, line_total, stock_reserved, position
+  )
+  SELECT v_order_id, i.name, i.slug, i.line_total::numeric / i.quantity, i.quantity, i.line_total, false, i.pos
+    FROM (VALUES
+      ('Magic Blush Lip Balm', 'magic-blush', v_prices.blush, v_prices.blush_total, 0),
+      ('Magic Lip Gloss', 'magic-lip-gloss', v_prices.gloss, v_prices.gloss_total, (v_prices.blush > 0)::int)
+    ) AS i(name, slug, quantity, line_total, pos)
+   WHERE i.quantity > 0;
   INSERT INTO public.order_events (order_id, status, note)
     VALUES (v_order_id, 'new', 'Order placed — cash on delivery');
   RETURN true;

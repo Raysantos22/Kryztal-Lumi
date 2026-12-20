@@ -1,4 +1,4 @@
-import { mobileNumber, totalFor } from '../src/lib/pricing.js'
+import { mobileNumber, quote } from '../src/lib/pricing.js'
 
 export class CheckoutError extends Error {
   constructor(status, message, code = 'invalid_input') {
@@ -18,15 +18,18 @@ export const locationId = value => {
   return value
 }
 export function validate(body) {
-  if (!body || body.product !== 'magic-blush' || !totalFor(body.qty) || body.method !== 'cod' || body.website)
-    invalid('Choose one or two Magic Blush items and cash on delivery.')
+  if (body?.product || body?.qty != null)
+    invalid('The shop prices changed. Refresh the page to review your items.')
+  const pricing = quote(body?.blush,body?.gloss)
+  if (!pricing || body.method !== 'cod' || body.website)
+    invalid('Choose your products and cash on delivery.')
   if (typeof body.key !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(body.key))
     invalid('Please refresh this page and try again.')
   const c = body.customer
   const phone = mobileNumber(c?.phone)
   if (!phone) invalid('Enter a Philippine mobile number.')
   return {
-    key: body.key, qty: body.qty, total: totalFor(body.qty),
+    key: body.key, blush: pricing.blush, gloss: pricing.gloss, qty: pricing.qty, total: pricing.total,
     customer: {
       name: text(c.name, 2, 90), phone, address_line: text(c.address_line, 3, 200),
       landmark: text(c.landmark ?? '', 0, 100),
@@ -47,6 +50,8 @@ export const digest = async s => {
 }
 const receipt = (entry, latest) => ({
   order_no: entry.ref, quantity: entry.qty, total: entry.total, created_at: entry.when,
+  blush: entry.blush ?? entry.qty, gloss: entry.gloss ?? 0,
+  shipping: entry.blush == null ? 0 : quote(entry.blush,entry.gloss).shipping,
   status: orderState(latest?.status ?? entry.status), tracking_no: latest?.tracking || null,
   preview: entry.preview,
   ...(Number.isFinite(latest?.cod) && latest.cod >= 0 && latest.cod !== entry.total
@@ -97,10 +102,10 @@ export class Checkout {
     } catch { return null }
   }
 
-  async #place({key, qty, total, customer}) {
+  async #place({key, blush, gloss, qty, total, customer}) {
     const ref = 'KL-' + key.replaceAll('-', '').slice(0, 16).toUpperCase()
     const receiptKey = 'order:' + ref
-    const fingerprint = await digest(JSON.stringify([key, qty, customer]))
+    const fingerprint = await digest(JSON.stringify([key, blush, gloss, total, customer]))
     const existing = await this.storage.get(receiptKey)
     const unclear = () => {
       throw new CheckoutError(409, 'We could not confirm order ' + ref + '. Please keep this number and check with the shop before ordering again.', 'pending')
@@ -113,7 +118,7 @@ export class Checkout {
       if (!existing.id && existing.destination && !existing.dispatchAt && this.storage.saveOrders &&
           typeof this.pos.dispatchSaved === 'function') {
         try {
-          const result=await this.pos.dispatchSaved(ref)
+          const result=await this.pos.dispatchSaved(ref,blush,gloss)
           if (!result.id || result.cod!==total || !Number.isInteger(result.status) || [6,7].includes(result.status)) unclear()
           const {destination:_dest,verification:_check,...base}=existing
           const confirmed={...base,id:result.id,status:result.status}
@@ -134,16 +139,17 @@ export class Checkout {
       if (!match) invalid('Please choose a valid province, city and barangay.')
       customer[label] = match.name
     }
-    if (!Number.isSafeInteger(catalog.stock) || catalog.stock < qty)
+    if ((blush && (!Number.isSafeInteger(catalog.stock) || catalog.stock < blush)) ||
+        (gloss && (!Number.isSafeInteger(catalog.glossStock) || catalog.glossStock < gloss)))
       throw new CheckoutError(409, 'Stock changed. Please review the quantity before ordering.', 'out_of_stock')
     // The shop stores delivery details in Supabase before POS dispatch.
     // Keep customer fields out of the receipt itself.
     // Remain pending if a POST times out after POS might have received it.
-    const entry = {ref, fingerprint, qty, total, when:new Date().toISOString(), scale:catalog.scale, preview:this.preview}
+    const entry = {ref, fingerprint, blush, gloss, qty, total, when:new Date().toISOString(), scale:catalog.scale, preview:this.preview}
     const verification=await digest(JSON.stringify([ref,customer.phone]))
     await this.storage.put(receiptKey, {...entry,verification},customer)
     try {
-      const result = await this.pos.create({ref,qty,total,customer,catalog})
+      const result = await this.pos.create({ref,blush,gloss,qty,total,customer,catalog})
       if (!result.id || result.cod !== total || !Number.isInteger(result.status) || [6,7].includes(result.status)) unclear()
       const confirmed = {...entry, id:result.id, status:result.status}
       await this.storage.put(receiptKey, confirmed)

@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto'
-import { totalFor } from '../../../src/lib/pricing.js'
+import { quote } from '../../../src/lib/pricing.js'
+import { canFulfill } from '../../../worker/pancake.js'
 
 const reply=(status,result=null)=>Response.json({result},{status,headers:{'Cache-Control':'no-store'}})
 const encode=s=>new TextEncoder().encode(s)
@@ -18,18 +19,21 @@ export function posHandler({token,pos,claim}) {
       const body=JSON.parse(new TextDecoder().decode(bytes))
       switch(body.action) {
         case 'catalog': {
-          const {stock,scale,unit}=await pos.catalog()
-          return reply(200,{stock,scale,unit})
+          const {stock,glossStock,scale,unit}=await pos.catalog()
+          return reply(200,{stock,glossStock,scale,unit})
         }
         case 'locations': return reply(200,await pos.locations(body.level,body.province,body.city))
         case 'lookup': return reply(200,await pos.lookup(body.id,body.scale))
         case 'findReceipt': return reply(200,await pos.findReceipt(body.entry,body.phone))
         case 'create': {
-          if (!/^KL-[0-9A-F]{16}$/.test(body.ref)) return reply(400)
+          const sale=quote(body.blush,body.gloss)
+          if (!sale || typeof body.ref!=='string' || !/^KL-[0-9A-F]{16}$/.test(body.ref)) return reply(400)
+          // A stock shortage must not consume the one-time dispatch claim.
           const catalog=await pos.catalog()
+          if (!canFulfill(catalog,sale)) return reply(409)
           const order=await claim(body.ref)
-          if (!order || order.ref!==body.ref || !totalFor(order.qty) ||
-              order.total!==totalFor(order.qty) || catalog.stock<order.qty) return reply(409)
+          if (!order || order.ref!==body.ref || order.blush!==sale.blush || order.gloss!==sale.gloss ||
+              order.qty!==sale.qty || order.total!==sale.total || !canFulfill(catalog,sale)) return reply(409)
           return reply(201,await pos.create({...order,catalog}))
         }
         default: return reply(400)

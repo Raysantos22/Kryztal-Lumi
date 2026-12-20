@@ -1,4 +1,4 @@
-import { totalFor } from './pricing.js'
+import { quote } from './pricing.js'
 import { ASSETS, LAUNCH_GALLERY, assetUrl } from '../content/assets.js'
 import { LAUNCH_SLUG } from '../content/crystalBlush.js'
 
@@ -35,6 +35,19 @@ export function productImages(product) {
 
 export const primaryImage = (product) => productImages(product)[0] || null
 
+export function singleProductQuote(product, quantity = 1) {
+  return product.kind === 'gloss' ? quote(0, quantity) : quote(quantity, 0)
+}
+
+export function bagQuote(items) {
+  const units = { blush: 0, gloss: 0 }
+  for (const { product, quantity } of items) {
+    if (!product || !Object.hasOwn(units, product.kind) || units[product.kind]) return null
+    units[product.kind] = quantity
+  }
+  return quote(units.blush, units.gloss)
+}
+
 // Badges in display order: Sold out · Only X left · New · Best seller
 export function productBadges(product, { lowStockThreshold = 5, variant = null } = {}) {
   const badges = []
@@ -67,7 +80,8 @@ export function resolveBag(lines, products) {
       product,
       variant,
       unitPrice,
-      lineTotal: product?.id === 'magic-blush' ? totalFor(line.quantity) : unitPrice * line.quantity,
+      // The total for these lines is reduced once, by the Duo discount in the summary.
+      lineTotal: unitPrice * line.quantity,
       image: variant?.image_url || primaryImage(product)?.url || null,
       maxQuantity: product ? Math.max(1, Math.min(stock === Infinity ? 99 : stock, product.max_per_order)) : 1,
       problem,

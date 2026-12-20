@@ -15,7 +15,7 @@ function Prose({ children }) {
 export function About() {
   const { settings, products } = useStore()
   const only = products.length === 1 ? products[0] : null
-  useSeo({ title: 'About', description: 'Discover Kryztal Lumi and Magic Blush, a color-changing lip balm.' })
+  useSeo({ title: 'About', description: 'Discover Magic Blush lip balm and Magic Lip Gloss by Kryztal Lumi.' })
   return (
     <div className="pb-20">
       <PageHeader eyebrow="Our story" title="About Kryztal Lumi">
@@ -35,7 +35,7 @@ export function About() {
             {[
               ['One compact', 'A lip balm with a soft, glossy finish.'],
               ['Easy to order', 'Order online without an account and pay on delivery.'],
-              ['Free shipping', 'Available throughout the Philippines.'],
+              ['Nationwide delivery', 'We ship throughout the Philippines.'],
             ].map(([t, b]) => (
               <li key={t} className="border-t border-rose-300 pt-4">
                 <h3 className="font-sans text-sm font-semibold text-noir">{t}</h3>
@@ -57,7 +57,7 @@ export function Faq() {
   const faq = settings?.faq || []
   useSeo({
     title: 'FAQ',
-    description: 'Answers about Magic Blush, ordering, cash on delivery and shipping.',
+    description: 'Answers about Magic Blush, Magic Lip Gloss, the Duo, cash on delivery and shipping.',
     jsonLd: faq.length
       ? {
           '@context': 'https://schema.org',
@@ -97,14 +97,14 @@ export function Faq() {
 
 export function ShippingReturns() {
   const { settings } = useStore()
-  useSeo({ title: 'Shipping & payment', description: 'Free shipping and cash on delivery in the Philippines.' })
+  useSeo({ title: 'Shipping & payment', description: 'Shipping rates and cash on delivery in the Philippines.' })
 
   return (
     <div className="pb-20">
       <PageHeader eyebrow="Delivery" title="Shipping & payment" />
       <div className="container-page max-w-3xl space-y-10 py-12">
         <section>
-          <h2 className="font-display text-3xl text-noir">Free shipping</h2>
+          <h2 className="font-display text-3xl text-noir">Shipping rates</h2>
           <p className="mt-3 leading-relaxed text-ink">{settings?.shipping_policy}</p>
         </section>
         {settings?.cod_enabled && (
@@ -144,7 +144,7 @@ export function Contact() {
         {methods.length === 0 && socials.length === 0 ? (
           <div className="rounded-xl bg-blush-50 p-8 text-center" data-testid="contact-empty">
             <Sparkle className="mx-auto h-8 w-8 text-rose-500" />
-            <p className="mt-4 text-noir">Questions about Magic Blush? <Link to="/faq" className="underline">Read our FAQs</Link>.</p>
+            <p className="mt-4 text-noir">Questions about our products? <Link to="/faq" className="underline">Read our FAQs</Link>.</p>
             <p className="mt-2 text-sm text-muted">
               Already ordered? You can check your order any time on the <Link to="/track" className="underline">Track order</Link> page.
             </p>

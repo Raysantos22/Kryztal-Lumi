@@ -1,13 +1,13 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useBag } from '../lib/BagContext.jsx'
 import { useSeo } from '../lib/useSeo.js'
-import { formatMoney } from '../lib/format.js'
+import OrderSummary from '../components/OrderSummary.jsx'
 import { Notice } from '../components/ui.jsx'
 import { Sparkle } from '../components/icons.jsx'
-import { BagLine, FreeShippingNote } from '../components/BagDrawer.jsx'
+import { BagLine } from '../components/BagDrawer.jsx'
 
 export default function Bag() {
-  const { items, subtotal, count, hasProblems } = useBag()
+  const { items, prices, count, hasProblems } = useBag()
   const navigate = useNavigate()
   useSeo({ title: 'Your bag', description: 'Review your Kryztal Lumi bag.', noindex: true })
 
@@ -32,11 +32,7 @@ export default function Bag() {
             ))}
           </ul>
           <aside className="space-y-4 rounded-xl bg-blush-50 p-6" aria-label="Bag summary">
-            <div className="flex items-baseline justify-between">
-              <span className="tracked-caps text-[0.7rem]">Order total</span>
-              <span className="font-display text-3xl tabular-nums">{formatMoney(subtotal)}</span>
-            </div>
-            <FreeShippingNote subtotal={subtotal} />
+            <OrderSummary prices={prices} bag />
             {hasProblems && <Notice tone="warn">Please update the items marked above.</Notice>}
             <button type="button" className="btn-solid w-full" disabled={hasProblems} onClick={() => navigate('/checkout')}>
               Checkout

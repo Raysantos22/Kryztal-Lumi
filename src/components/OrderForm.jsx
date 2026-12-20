@@ -1,16 +1,19 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Banknote, Check, Truck } from 'lucide-react'
+import { Check } from 'lucide-react'
+import OrderOptions from './OrderOptions.jsx'
+import OrderSummary, { ProductPhoto } from './OrderSummary.jsx'
+import { BagLine } from './BagDrawer.jsx'
 import { api } from '../lib/api/index.js'
 import { useAsync } from '../lib/useAsync.js'
 import { useStore } from '../lib/StoreContext.jsx'
 import { formatMoney } from '../lib/format.js'
-import { mobileNumber, REGULAR, PAIR, totalFor } from '../lib/pricing.js'
+import { mobileNumber } from '../lib/pricing.js'
 import { rememberOrder } from '../lib/orderMemory.js'
 import { ErrorBox, Field, Spinner } from './ui.jsx'
 
 export function PriceBlock({price, compareAt, className = ''}) {
-  const save = compareAt - price
+  const save = compareAt ? compareAt - price : 0
   return <div className={'flex flex-wrap items-baseline gap-x-3 gap-y-2 ' + className}>
     {save > 0 && <s className="text-lg text-stone-500 decoration-2">{formatMoney(compareAt)}</s>}
     <span className="text-3xl font-semibold text-rose-700 tabular-nums">{formatMoney(price)}</span>
@@ -41,8 +44,8 @@ function Area({label, level, province, city, value, onChange, disabled, error}) 
   </Field>
 }
 
-export default function OrderForm({product,qty=1,onQtyChange,onConfirmed}) {
-  const {settings,reload} = useStore()
+export default function OrderForm({product,prices,onChoice,items,onConfirmed}) {
+  const {products,settings,reload} = useStore()
   const navigate = useNavigate()
   const [f,set] = useState(import.meta.env.KL_SAMPLE ? {
     name:'Sample Customer',phone:'09000000000',address_line:'1 Sample Street',
@@ -52,7 +55,9 @@ export default function OrderForm({product,qty=1,onQtyChange,onConfirmed}) {
   const [error,setError] = useState(null)
   const [busy,setBusy] = useState(false)
   const lock = useRef(false)
-  const total = totalFor(qty)
+  const {blush, gloss, total} = prices
+  const selected = products.filter(p => prices[p.kind] > 0)
+  const unavailable = selected.some(p => p.stock < prices[p.kind])
   const preview = !!settings?.preview
   const update = patch => {
     set(old=>({...old,...patch}))
@@ -70,6 +75,7 @@ export default function OrderForm({product,qty=1,onQtyChange,onConfirmed}) {
       navigate(ref ? '/track?order='+ref : '/track')
       return
     }
+    if (unavailable) return
     setError(null)
     const e = {}
     if(f.name.trim().length < 2) e.name='Enter your full name.'
@@ -88,7 +94,7 @@ export default function OrderForm({product,qty=1,onQtyChange,onConfirmed}) {
     lock.current = true
     setBusy(true)
     try {
-      const order=await api.createOrder({product:product.id,qty,method:'cod',customer:f,website})
+      const order=await api.createOrder({blush,gloss,method:'cod',customer:f,website})
       rememberOrder(order.order_no,f.phone)
       onConfirmed?.()
       navigate('/order/'+order.order_no,{state:{order},replace:true})
@@ -100,20 +106,15 @@ export default function OrderForm({product,qty=1,onQtyChange,onConfirmed}) {
       setBusy(false)
     }
   }
-  return <form id="order-form" className="scroll-mt-24" noValidate onSubmit={submit} aria-label="Order Magic Blush" data-testid="order-form">
+  return <form id="order-form" className="scroll-mt-24" noValidate onSubmit={submit} aria-label={product ? 'Order ' + product.name : 'Checkout'} data-testid="order-form">
     <fieldset className="min-w-0 space-y-4" disabled={busy}>
-      <div className="grid grid-cols-2 gap-3" role="group" aria-label="Choose quantity">
-        {[1,2].map(n=>{
-          const selected=qty===n
-          return <button type="button" key={n} aria-pressed={selected} disabled={product.stock<n} onClick={()=>onQtyChange(n)}
-            className={'relative rounded-2xl border p-3 text-left transition disabled:opacity-40 sm:p-4 ' + (selected ? 'border-rose-600 bg-blush-100 ring-1 ring-rose-600' : 'border-rose-200 bg-white/70')}>
-            <span className="block text-sm font-medium">{n===1?'1 piece':'2 pieces'}</span>
-            {selected && <Check className="absolute top-3 right-3 text-rose-700" size={17}/>}
-            <strong className="mt-1 block text-xl text-rose-700">{formatMoney(totalFor(n))}</strong>
-            <span className="block text-xs text-muted">{product.stock<n?'Sold out':n===1?'Magic Blush':formatMoney(PAIR/2)+' each'}</span>
-          </button>
-        })}
-      </div>
+      {items ? (
+        <ul className="divide-y divide-rose-100 border-b border-rose-100">
+          {items.map(item => <BagLine key={item.key} item={item} compact />)}
+        </ul>
+      ) : (
+        <OrderOptions product={product} prices={prices} onChange={onChoice} />
+      )}
       <div className="space-y-3 pt-2">
         <h3 className="font-display text-2xl text-noir">Delivery details</h3>
         {import.meta.env.KL_SAMPLE && <p className="text-sm text-rose-700">Test checkout with sample details. No payment or delivery.</p>}
@@ -132,19 +133,22 @@ export default function OrderForm({product,qty=1,onQtyChange,onConfirmed}) {
         {field('landmark','Landmark','Nearby building or delivery instructions',{maxLength:100})}
       </div>
       <section className="space-y-3 rounded-2xl border border-rose-100 bg-white/70 p-4">
-        <div className="flex items-center gap-3">
-          <img className="h-14 w-14 rounded-lg object-cover" src={product.images[0].url} alt=""/>
-          <div className="min-w-0 flex-1 font-medium">{product.name}<span className="block text-sm font-normal text-muted">Lip balm × {qty}</span></div>
-          <div className="text-right font-semibold text-noir"><s className="block text-xs font-normal text-muted">{formatMoney(REGULAR*qty)}</s>{formatMoney(total)}</div>
-        </div>
-        <div className="flex items-center gap-2 text-sm"><Truck size={16} className="text-rose-700"/>Free shipping nationwide</div>
-        <div className="flex items-center gap-2 text-sm"><Banknote size={16} className="text-rose-700"/>Cash on delivery</div>
-        <div className="flex justify-between border-t border-rose-100 pt-3 text-lg font-semibold text-rose-700" aria-live="polite">
-          <span>Order total</span><span data-testid="order-total">{formatMoney(total)}</span>
-        </div>
+        {selected.map(p => (
+          <div key={p.id} className="flex items-center gap-3">
+            <ProductPhoto product={p} />
+            <div className="min-w-0 flex-1 text-sm font-medium">
+              {p.name}<span className="block font-normal text-muted">{p.specs[0].value} × {prices[p.kind]}</span>
+            </div>
+            <div className="text-right font-medium text-noir">
+              {p.compare_at_price && <s className="block text-xs font-normal text-muted">{formatMoney(p.compare_at_price*prices[p.kind])}</s>}
+              {formatMoney(p.price * prices[p.kind])}
+            </div>
+          </div>
+        ))}
+        <OrderSummary prices={prices} />
       </section>
       <ErrorBox error={error}/>
-      <button type="submit" disabled={busy || !total || product.stock<qty} className="btn-solid w-full">
+      <button type="submit" disabled={busy || !total || (unavailable && error?.hint!=='pending')} className="btn-solid w-full">
         {busy ? <><Spinner className="h-5 w-5 text-white"/> Confirming order…</> :
           error?.hint==='pending' ? 'Check order status' : (preview?'Place test order':'Place COD order')+' · '+formatMoney(total)}
       </button>

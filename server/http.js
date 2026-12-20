@@ -11,8 +11,8 @@ export async function handle(request,service,ledger) {
   const route = request.method + ' ' + url.pathname
   try {
     if (route === 'GET /api/catalog') {
-      const {stock} = await service.pos.catalog()
-      return respond({stock,preview:service.preview})
+      const {stock,glossStock} = await service.pos.catalog()
+      return respond({stock,glossStock,preview:service.preview})
     }
     if (route === 'GET /api/locations')
       return respond(await service.locations(q.get('level'),q.get('province'),q.get('city')))

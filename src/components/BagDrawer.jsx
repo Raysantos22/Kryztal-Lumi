@@ -1,12 +1,12 @@
-import { REGULAR } from '../lib/pricing.js'
+import { photoFit } from '../content/assets.js'
 import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Trash2, X } from 'lucide-react'
 import { useBag } from '../lib/BagContext.jsx'
-import { useStore } from '../lib/StoreContext.jsx'
+import OrderSummary from './OrderSummary.jsx'
 import { useDialog } from '../lib/useDialog.js'
 import { formatMoney } from '../lib/format.js'
-import { ImagePlaceholder, QuantityInput } from './ui.jsx'
+import { ImagePlaceholder, Notice, QuantityInput } from './ui.jsx'
 import { Sparkle } from './icons.jsx'
 
 // One line of the bag, used by the drawer, the bag page and checkout.
@@ -17,7 +17,7 @@ export function BagLine({ item, editable = true, compact = false }) {
     <li className="flex gap-3 py-4" data-testid="bag-line">
       <div className={`shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-rose-100 ${compact ? 'h-16 w-16' : 'h-16 w-16 sm:h-24 sm:w-24'}`}>
         {item.image ? (
-          <img src={item.image} alt="" className="h-full w-full object-cover" loading="lazy" />
+          <img src={item.image} alt="" className={`h-full w-full ${photoFit(item.image)}`} loading="lazy" />
         ) : (
           <ImagePlaceholder className="h-full w-full" />
         )}
@@ -40,7 +40,7 @@ export function BagLine({ item, editable = true, compact = false }) {
             {!editable && <p className="text-xs text-muted">Qty {item.quantity}</p>}
           </div>
           <p className="shrink-0 text-right text-base font-semibold text-rose-700 tabular-nums">
-            <s className="block text-xs font-normal text-muted">{formatMoney(REGULAR * item.quantity)}</s>
+            {item.product?.compare_at_price && <s className="block text-xs font-normal text-muted">{formatMoney(item.product.compare_at_price * item.quantity)}</s>}
             {formatMoney(item.lineTotal)}
           </p>
         </div>
@@ -50,7 +50,7 @@ export function BagLine({ item, editable = true, compact = false }) {
           </p>
         )}
         {editable && (
-          <div className="mt-auto flex items-center justify-between gap-3 pt-2">
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
             <QuantityInput
               size="sm"
               value={item.quantity}
@@ -61,7 +61,7 @@ export function BagLine({ item, editable = true, compact = false }) {
             />
             <button
               type="button"
-              className="inline-flex items-center gap-1 text-xs text-muted hover:text-red-700"
+              className="inline-flex min-h-9 items-center gap-1 text-xs text-muted hover:text-red-700"
               onClick={() => remove(item.product_id, item.variant_id)}
               aria-label={`Remove ${name}`}
             >
@@ -74,35 +74,8 @@ export function BagLine({ item, editable = true, compact = false }) {
   )
 }
 
-export function FreeShippingNote({ subtotal }) {
-  const { settings } = useStore()
-  if (settings?.free_shipping_mode === 'all') {
-    return <p className="text-xs text-rose-700">Free shipping nationwide · Cash on delivery</p>
-  }
-  if (settings?.free_shipping_mode !== 'threshold') return null
-  const threshold = Number(settings.free_shipping_threshold)
-  const left = threshold - subtotal
-  const pct = Math.min(100, Math.round((subtotal / threshold) * 100))
-  return (
-    <div>
-      <p className="text-xs text-rose-800">
-        {left > 0 ? (
-          <>
-            Add <strong>{formatMoney(left)}</strong> more for free shipping
-          </>
-        ) : (
-          'You get free shipping!'
-        )}
-      </p>
-      <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-rose-100" aria-hidden="true">
-        <div className="h-full bg-rose-500 transition-all" style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  )
-}
-
 export default function BagDrawer() {
-  const { open, setOpen, items, subtotal, count, hasProblems } = useBag()
+  const { open, setOpen, items, prices, count, hasProblems, message } = useBag()
   const closeRef = useRef(null)
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -122,9 +95,9 @@ export default function BagDrawer() {
         role="dialog"
         aria-modal="true"
         aria-label="Your bag"
-        className="animate-drawer absolute top-0 right-0 flex h-full w-full max-w-md flex-col bg-ivory shadow-2xl"
+        className="animate-drawer absolute top-0 right-0 flex h-full w-full max-w-md flex-col overflow-y-auto bg-ivory shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-rose-100 px-5 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-rose-100 px-5 py-4">
           <h2 className="font-display text-2xl text-noir">
             Your bag <span className="text-base text-muted">({count})</span>
           </h2>
@@ -132,6 +105,7 @@ export default function BagDrawer() {
             <X className="h-5 w-5" />
           </button>
         </div>
+        {message && <div role="alert" className="shrink-0 px-5 pt-4"><Notice tone="warn">{message}</Notice></div>}
         {items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
             <Sparkle className="h-10 w-10 text-rose-400" />
@@ -142,23 +116,17 @@ export default function BagDrawer() {
           </div>
         ) : (
           <>
-            <ul className="min-h-0 shrink divide-y divide-rose-100 overflow-y-auto px-5">
+            <ul className="shrink-0 divide-y divide-rose-100 px-5">
               {items.map((item) => (
                 <BagLine key={item.key} item={item} />
               ))}
             </ul>
             <div className="shrink-0 space-y-4 border-t border-rose-100 px-5 py-5">
-              <FreeShippingNote subtotal={subtotal} />
-              <div className="flex items-baseline justify-between">
-                <span className="text-sm font-medium">Order total</span>
-                <span className="font-display text-2xl tabular-nums" data-testid="bag-subtotal">
-                  {formatMoney(subtotal)}
-                </span>
-              </div>
-              <button type="button" className="btn-solid w-full" disabled={hasProblems} onClick={() => navigate('/checkout')}>
+              <OrderSummary prices={prices} bag />
+              <button type="button" className="btn-solid w-full" disabled={hasProblems} onClick={() => {setOpen(false); navigate('/checkout')}}>
                 Checkout
               </button>
-              <Link to="/bag" className="block py-1 text-center text-sm text-muted underline-offset-4 hover:text-noir hover:underline">
+              <Link to="/bag" onClick={() => setOpen(false)} className="block py-1 text-center text-sm text-muted underline-offset-4 hover:text-noir hover:underline">
                 View bag
               </Link>
             </div>

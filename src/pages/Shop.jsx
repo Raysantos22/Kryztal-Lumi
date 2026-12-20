@@ -4,14 +4,14 @@ import { useSearchParams } from 'react-router-dom'
 import { useStore } from '../lib/StoreContext.jsx'
 import { useSeo } from '../lib/useSeo.js'
 import { availableStock, priceRange } from '../lib/catalog.js'
-import { EmptyState, PageHeader } from '../components/ui.jsx'
+import { EmptyState } from '../components/ui.jsx'
 import ProductCard from '../components/ProductCard.jsx'
+import { DuoOffer } from '../components/OrderOptions.jsx'
 
 const SORTS = {
   featured: { label: 'Featured', fn: (a, b) => Number(b.is_featured) - Number(a.is_featured) || a.sort_order - b.sort_order },
   'price-asc': { label: 'Price: low to high', fn: (a, b) => priceRange(a).min - priceRange(b).min },
   'price-desc': { label: 'Price: high to low', fn: (a, b) => priceRange(b).min - priceRange(a).min },
-  newest: { label: 'Newest', fn: (a, b) => new Date(b.created_at) - new Date(a.created_at) },
 }
 
 export default function Shop() {
@@ -24,7 +24,7 @@ export default function Shop() {
 
   useSeo({
     title: 'Shop',
-    description: 'Shop Magic Blush Lip Balm from Kryztal Lumi with free shipping throughout the Philippines.',
+    description: 'Shop Magic Blush, Magic Lip Gloss and the Duo with nationwide cash on delivery in the Philippines.',
   })
 
   // Only show categories that actually have products.
@@ -46,10 +46,9 @@ export default function Shop() {
 
   return (
     <div className="pb-20">
-      <PageHeader eyebrow="The collection" title="Shop">
-        Magic Blush Lip Balm by Kryztal Lumi.
-      </PageHeader>
-      <div className="container-page pt-8">
+      <div className="container-page max-w-4xl pt-7 sm:pt-10">
+        <h1 className="mb-5 text-4xl text-noir sm:mb-8 sm:text-5xl">Shop</h1>
+        {!showSearch && <div className="mb-5"><DuoOffer /></div>}
         {showSearch && (
           <label className="mb-6 flex items-center gap-3 border-b border-noir pb-2">
             <Search className="h-5 w-5 text-muted" aria-hidden="true" />
@@ -64,7 +63,7 @@ export default function Shop() {
             />
           </label>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rose-100 pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rose-100 pb-4">
           {usedCategories.length > 0 ? (
             <nav className="-mx-1 flex flex-wrap gap-2" aria-label="Categories">
               {[{ slug: '', name: 'All' }, ...usedCategories].map((c) => (
@@ -104,8 +103,8 @@ export default function Shop() {
           </div>
         ) : (
           <div
-            className={`mt-10 grid gap-x-4 gap-y-12 sm:gap-x-6 ${
-              list.length === 1 ? 'mx-auto max-w-sm' : 'grid-cols-2 lg:grid-cols-3'
+            className={`mt-5 grid gap-x-4 gap-y-12 sm:mt-8 sm:gap-x-6 ${
+              list.length === 1 ? 'mx-auto max-w-sm' : 'grid-cols-2'
             }`}
           >
             {list.map((p) => (

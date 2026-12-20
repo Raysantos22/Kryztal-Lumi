@@ -122,7 +122,7 @@ function MobileNav({ open, onClose, nav, settings }) {
         </nav>
         <ul className="space-y-2 border-t border-rose-100 bg-blush-50 px-5 py-4 text-sm text-ink">
           <li className="flex items-center gap-2.5">
-            <Truck className="h-4 w-4 text-rose-600" aria-hidden="true" /> Free shipping nationwide
+            <Truck className="h-4 w-4 text-rose-600" aria-hidden="true" /> Nationwide delivery
           </li>
           {settings?.cod_enabled && (
             <li className="flex items-center gap-2.5">
@@ -233,6 +233,7 @@ function Footer({ settings }) {
           <ul className="space-y-2.5 text-sm">
             {[
               only ? [`/product/${only.slug}`, only.name] : ['/shop', 'All products'],
+              ...(!only ? products.map(p => [`/product/${p.slug}`, p.name]) : []),
               ['/track', 'Track your order'],
               ['/shipping-returns', 'Shipping & payment'],
               ['/faq', 'FAQ'],
@@ -251,7 +252,7 @@ function Footer({ settings }) {
           <h2 className="tracked-caps mb-4 font-sans text-xs text-rose-700">How we deliver</h2>
           <ul className="space-y-2.5 text-sm">
             <li className="flex items-center gap-2.5">
-              <Truck className="h-4 w-4 text-rose-600" aria-hidden="true" /> Free shipping nationwide
+              <Truck className="h-4 w-4 text-rose-600" aria-hidden="true" /> Nationwide delivery
             </li>
             {settings?.cod_enabled && (
               <li className="flex items-center gap-2.5">

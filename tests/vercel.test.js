@@ -21,7 +21,7 @@ before(async()=>{
 })
 after(async()=>{await db.close()})
 const order=()=>({
-  key:crypto.randomUUID(),method:'cod',qty:1,product:'magic-blush',
+  key:crypto.randomUUID(),method:'cod',blush:1,gloss:0,
   customer:{name:'TEST ONLY',phone:'09000000000',address_line:'123 Sample Street',
     province_id:'00',district_id:'01',commune_id:'001'},
 })
@@ -80,7 +80,7 @@ test('independent instances cannot sell the last unit twice, and a retry keeps t
   assert.deepEqual(await instance().submit(first),receipt)
   assert.equal(data.get('test-stock'),0)
   await assert.rejects(instance().submit(order()),{code:'out_of_stock'})
-  await assert.rejects(instance().submit({...first,qty:2}),{code:'pending'})
+  await assert.rejects(instance().submit({...first,blush:2}),{code:'pending'})
   const {rows}=await db.query('SELECT entry FROM lumi_checkout.receipts WHERE shop=$1',[shop])
   assert.equal(rows.length,1)
   assert.doesNotMatch(JSON.stringify(rows),/TEST ONLY|09000000000|Sample Street/)
@@ -93,9 +93,9 @@ test('an ambiguous POS response survives a function restart without another writ
   pos.create=async()=>{ calls++; throw Error('timeout') }
   await assert.rejects(instance().submit(input),{code:'pending'})
   await assert.rejects(instance().submit(input),{code:'pending'})
-  pos.findReceipt=async()=>({id:'1',cod:549,status:0})
-  assert.equal((await instance().submit(input)).total,549)
-  assert.equal((await instance().submit(input)).total,549)
+  pos.findReceipt=async()=>({id:'1',cod:419,status:0})
+  assert.equal((await instance().submit(input)).total,419)
+  assert.equal((await instance().submit(input)).total,419)
   assert.equal(calls,1)
 })
 

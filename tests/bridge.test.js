@@ -19,14 +19,14 @@ test('only the authenticated server can request a saved order',async()=>{
 
 test('the bridge sends a reference and uses only the saved recipient and price',async()=>{
   let calls=0,claimed=false
-  const saved={ref,customer:{name:'From database'},qty:2,total:1000}
-  const catalog={stock:200,scale:100,unit:549,warehouseId:'internal'}
+  const saved={ref,customer:{name:'From database'},blush:1,gloss:1,qty:2,total:619}
+  const catalog={stock:50,glossStock:20,scale:100,unit:419,warehouseId:'internal'}
   const pos={
     catalog:async()=>catalog,
     create:async input=>{
       calls++
       assert.deepEqual(input,{...saved,catalog})
-      return {id:'12',status:0,cod:1000}
+      return {id:'12',status:0,cod:619}
     },
   }
   const handler=posHandler({token,pos,claim:async id=>{
@@ -36,14 +36,14 @@ test('the bridge sends a reference and uses only the saved recipient and price',
   }})
   const bridge=new SupabasePOS(env,(url,opts)=>{
     const body=JSON.parse(opts.body)
-    if (body.action==='create') assert.deepEqual(Object.keys(body).sort(),['action','ref'])
+    if (body.action==='create') assert.deepEqual(Object.keys(body).sort(),['action','blush','gloss','ref'])
     return handler(new Request(url,opts))
   })
-  assert.deepEqual(await bridge.catalog(),{stock:200,scale:100,unit:549})
-  await assert.rejects(bridge.create({ref:'KL-0000000000000000'}))
+  assert.deepEqual(await bridge.catalog(),{stock:50,glossStock:20,scale:100,unit:419})
+  await assert.rejects(bridge.create({ref:'KL-0000000000000000',blush:1,gloss:1}))
   assert.equal(calls,0)
-  const result=await bridge.create({ref,customer:{name:'Browser'},qty:1,total:1})
-  assert.equal(result.cod,1000)
-  await assert.rejects(bridge.dispatchSaved(ref))
+  const result=await bridge.create({ref,blush:1,gloss:1,customer:{name:'Browser'},qty:1,total:1})
+  assert.equal(result.cod,619)
+  await assert.rejects(bridge.dispatchSaved(ref,1,1))
   assert.equal(calls,1)
 })

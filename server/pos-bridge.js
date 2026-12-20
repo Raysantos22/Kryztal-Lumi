@@ -1,5 +1,5 @@
-// Server only. The shop can request dispatch by reference, never by passing
-// a replacement recipient, item, price, warehouse or payment amount.
+// Server only. The shop can request dispatch by reference, with counts to verify before claim. No
+// customer details, prices or product IDs are taken from this request.
 export class SupabasePOS {
   #url
   #token
@@ -26,10 +26,10 @@ export class SupabasePOS {
   }
   catalog() {return this.#call('catalog')}
   locations(level,province,city) {return this.#call('locations',{level,province,city})}
-  create({ref}) {return this.dispatchSaved(ref)}
-  dispatchSaved(ref) {return this.#call('create',{ref})}
-  findReceipt({ref,qty,total,scale},phone) {
-    return this.#call('findReceipt',{entry:{ref,qty,total,scale},phone})
+  create({ref,blush,gloss}) {return this.dispatchSaved(ref,blush,gloss)}
+  dispatchSaved(ref,blush,gloss) {return this.#call('create',{ref,blush,gloss})}
+  findReceipt({ref,blush,gloss,qty,total,scale},phone) {
+    return this.#call('findReceipt',{entry:{ref,blush,gloss,qty,total,scale},phone})
   }
   lookup(id,scale) {return this.#call('lookup',{id,scale})}
 }

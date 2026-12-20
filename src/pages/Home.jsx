@@ -9,9 +9,9 @@ import { img } from '../content/assets.js'
 import { CLOSING, FEATURES, HERO, HOW_TO, LAUNCH_SLUG, MEET, SHADE } from '../content/crystalBlush.js'
 import { Eyebrow } from '../components/ui.jsx'
 import { FeatureList } from '../components/Features.jsx'
-import ProductCard from '../components/ProductCard.jsx'
+import { DuoOffer } from '../components/OrderOptions.jsx'
 import { PriceBlock } from '../components/OrderForm.jsx'
-import { PAIR } from '../lib/pricing.js'
+import { PAIR, GLOSS_PAIR, SHIPPING } from '../lib/pricing.js'
 import Shop from './Shop.jsx'
 
 function DeliveryNotes({ settings, className = '' }) {
@@ -23,14 +23,14 @@ function DeliveryNotes({ settings, className = '' }) {
         </li>
       )}
       <li className="flex items-center gap-2">
-        <Truck className="h-4 w-4 text-rose-600" aria-hidden="true" /> Free shipping nationwide
+        <Truck className="h-4 w-4 text-rose-600" aria-hidden="true" /> Free shipping on Magic Blush
       </li>
     </ul>
   )
 }
 
 // --------------------------------------------------------------- Hero ---
-function Hero({ product, settings, price, soldOut }) {
+function Hero({ product, gloss, settings, price, soldOut }) {
   return (
     <section className="bg-blush-100" aria-labelledby="hero-title">
       <div className="container-page grid gap-6 pt-4 pb-10 md:grid-cols-[1fr_1fr] md:items-center md:gap-10 md:py-12 lg:gap-16 lg:py-16">
@@ -69,8 +69,47 @@ function Hero({ product, settings, price, soldOut }) {
               {HERO.secondary}
             </a>
           </div>
-          <DeliveryNotes settings={settings} className="mt-6" />
+          <DeliveryNotes settings={settings} className="mt-5" />
+          {gloss && (
+            <a href="#gloss" className="mt-6 inline-flex items-center gap-3 border-t border-rose-200 pt-4 font-medium text-rose-700 underline-offset-4 hover:underline">
+              <img src={gloss.images[0].url} alt="" className="h-12 w-9 rounded-lg object-contain" />
+              <span>Meet {gloss.name}<span className="block text-sm font-normal text-ink">{formatMoney(gloss.price)} + {formatMoney(SHIPPING)} shipping for one</span></span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          )}
         </div>
+      </div>
+    </section>
+  )
+}
+
+function Gloss({product}) {
+  const path = '/product/' + product.slug
+  return (
+    <section id="gloss" className="scroll-mt-20 border-b border-rose-100 bg-white/50 py-12 sm:py-16" aria-labelledby="gloss-title">
+      <div className="container-page max-w-5xl">
+        <div className="grid items-center gap-6 sm:grid-cols-[0.8fr_1fr] sm:gap-12">
+          <Link to={path} className="photo-frame mx-auto block w-full max-w-[19rem]">
+            <img src={product.images[0].url} alt={product.images[0].alt} loading="lazy" className="aspect-[3/4] w-full object-contain" />
+          </Link>
+          <div>
+            <Eyebrow>Clear shine</Eyebrow>
+            <h2 id="gloss-title" className="mt-3 text-4xl leading-tight text-noir sm:text-5xl">
+              <Link to={path}>{product.name}</Link>
+            </h2>
+            <p className="mt-4 max-w-md text-lg text-ink">Keep your gloss close. The loop on the pink cap slips onto your keychain.</p>
+            <div className="mt-5 flex flex-wrap items-baseline gap-2">
+              <PriceBlock price={product.price} />
+              <span className="text-sm text-muted">+ {formatMoney(SHIPPING)} shipping for one</span>
+            </div>
+            {product.stock >= 2 && <p className="mt-2 text-rose-800">Get two for <strong>{formatMoney(GLOSS_PAIR)}</strong> with free shipping.</p>}
+            <div className="mt-6 flex flex-wrap gap-3">
+              {product.stock > 0 ? <Link to={path+'#order-form'} className="btn-solid">Order now</Link> : <span className="btn-outline">Sold out</span>}
+              <Link to={path} className="btn-outline">View gloss</Link>
+            </div>
+          </div>
+        </div>
+        <div className="mt-10"><DuoOffer /></div>
       </div>
     </section>
   )
@@ -218,37 +257,25 @@ export default function Home() {
   const price = featured ? priceRange(featured).min : 0
 
   useSeo({
-    title: !isLaunch ? 'Shop' : `${featured.name} — ${featured.subtitle || HERO.eyebrow}`,
+    title: !isLaunch ? 'Shop' : 'Magic Blush & Magic Lip Gloss',
     description: isLaunch
-      ? `${HERO.title.join(' ')} ${HERO.text} ${formatMoney(price)}${settings?.cod_enabled ? ' · cash on delivery' : ''} · nationwide shipping in the Philippines.`
+      ? 'Shop Magic Blush lip balm, Magic Lip Gloss and the Duo. Cash on delivery throughout the Philippines.'
       : 'Kryztal Lumi beauty — order online with nationwide shipping in the Philippines.',
   })
 
   if (!isLaunch) return <Shop />
 
   const soldOut = availableStock(featured) <= 0
-  const others = products.filter((p) => p.id !== featured.id)
+  const gloss = products.find(p => p.kind === 'gloss')
 
   return (
     <div className="bg-ivory">
-      <Hero product={featured} settings={settings} price={price} soldOut={soldOut} />
+      <Hero product={featured} gloss={gloss} settings={settings} price={price} soldOut={soldOut} />
+      {gloss && <Gloss product={gloss} />}
       <Meet product={featured} />
       <Details />
       <HowTo />
       <Faq faq={settings?.faq || []} />
-
-      {others.length > 0 && (
-        <section className="container-page pb-16 sm:pb-24" aria-labelledby="others-title">
-          <h2 id="others-title" className="text-3xl text-noir">
-            Also in the shop
-          </h2>
-          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3">
-            {others.slice(0, 6).map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-        </section>
-      )}
 
       <Closing product={featured} settings={settings} price={price} />
     </div>

@@ -13,11 +13,11 @@ export class Simulation {
     return (areas[[level,p,d].filter(Boolean).join(':')] || []).map(([id,name])=>({id,name}))
   }
   async catalog() {
-    return {stock: (await this.storage.get('test-stock')) ?? 200, scale:1, unit:549}
+    return {stock: (await this.storage.get('test-stock')) ?? 50, glossStock:(await this.storage.get('test-gloss-stock')) ?? 20, scale:1, unit:419, glossUnit:289}
   }
-  async create({ref,qty,total,customer,catalog}) {
+  async create({ref,blush,gloss,total,customer,catalog}) {
     const result = {id:ref, status:0, cod:total}
-    await this.storage.put({'test-stock': catalog.stock - qty, ['test:' + ref]: {...result,phone:customer.phone}})
+    await this.storage.put({'test-stock': catalog.stock - blush, 'test-gloss-stock': catalog.glossStock - gloss, ['test:' + ref]: {...result,phone:customer.phone}})
     return result
   }
   async lookup(id) { return this.storage.get('test:' + id) }
