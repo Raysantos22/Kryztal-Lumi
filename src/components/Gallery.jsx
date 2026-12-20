@@ -1,9 +1,9 @@
 // Product photo gallery: swipeable strip (scroll-snap) with arrow buttons,
 // thumbnails, and a zoom dialog (keyboard: ←/→ to browse, Esc to close).
-// Frame the full compact inside the photograph’s white top and bottom margins.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, X, ZoomIn } from 'lucide-react'
-import { assetKeyForUrl, img, photoFit } from '../content/assets.js'
+import { ASSETS, assetKeyForUrl, img, photoFit } from '../content/assets.js'
 import { useDialog } from '../lib/useDialog.js'
 import { ImagePlaceholder } from './ui.jsx'
 
@@ -36,8 +36,9 @@ function ZoomDialog({ images, index, setIndex, name, onClose }) {
   }, [go])
 
   const toggleZoom = (e) => {
-    const r = e.currentTarget.getBoundingClientRect()
-    setOrigin(`${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`)
+    const r = e.currentTarget.querySelector('img').getBoundingClientRect()
+    const percent = (v) => Math.max(0, Math.min(100, v * 100))
+    setOrigin(e.detail ? `${percent((e.clientX - r.left) / r.width)}% ${percent((e.clientY - r.top) / r.height)}%` : '50% 50%')
     setZoomed((z) => !z)
   }
 
@@ -66,7 +67,7 @@ function ZoomDialog({ images, index, setIndex, name, onClose }) {
             aria-label={zoomed ? 'Zoom out' : 'Zoom in'}
           >
             <img
-              {...imgProps(image, '100vw')}
+              {...imgProps(image, zoomed ? '220vw' : '100vw')}
               alt={image.alt || name}
               className={`aspect-square w-[min(95vw,74dvh)] max-w-full ${photoFit(image.url)} transition-transform duration-200`}
               style={{ transform: zoomed ? 'scale(2.2)' : 'none', transformOrigin: origin }}
@@ -74,10 +75,10 @@ function ZoomDialog({ images, index, setIndex, name, onClose }) {
           </button>
           {images.length > 1 && (
             <>
-              <button type="button" onClick={() => go(-1)} className="absolute top-1/2 left-3 inline-flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-noir shadow ring-1 ring-rose-100 hover:bg-white" aria-label="Previous photo">
+              <button type="button" onClick={() => go(-1)} className="absolute left-3 bottom-2 inline-flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-noir shadow ring-1 ring-rose-100 hover:bg-white landscape:top-1/2 landscape:-translate-y-1/2" aria-label="Previous photo">
                 <ChevronLeft className="h-6 w-6" />
               </button>
-              <button type="button" onClick={() => go(1)} className="absolute top-1/2 right-3 inline-flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-noir shadow ring-1 ring-rose-100 hover:bg-white" aria-label="Next photo">
+              <button type="button" onClick={() => go(1)} className="absolute right-3 bottom-2 inline-flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-noir shadow ring-1 ring-rose-100 hover:bg-white landscape:top-1/2 landscape:-translate-y-1/2" aria-label="Next photo">
                 <ChevronRight className="h-6 w-6" />
               </button>
             </>
@@ -129,11 +130,11 @@ export default function Gallery({ images, name }) {
   }
 
   return (
-    <div aria-roledescription="carousel" aria-label={`${name} photos`}>
+    <div role="region" aria-roledescription="carousel" aria-label={`${name} photos`}>
       <div className="photo-frame relative">
         <div ref={strip} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto" data-testid="gallery-strip">
           {images.map((image, i) => {
-            const p = imgProps(image, '(min-width: 768px) 50vw, 100vw')
+            const p = imgProps(image, '(min-width: 1152px) 520px, (min-width: 768px) 50vw, 100vw')
             return (
             <button
               key={image.id || i}
@@ -187,27 +188,39 @@ export default function Gallery({ images, name }) {
       {images.length > 1 && (
         <div
           ref={thumbs}
-          className="no-scrollbar mt-3 flex gap-2.5 overflow-x-auto p-1"
+          className="no-scrollbar mx-auto mt-3 flex max-w-sm justify-center-safe gap-3 overflow-x-auto p-1 sm:gap-4"
           role="group"
           aria-label="Choose a photo"
         >
-          {images.map((image, i) => (
-            <button
-              key={image.id || i}
-              type="button"
-              onClick={() => scrollTo(i)}
-              className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-white ring-offset-2 ring-offset-ivory transition md:h-[4.5rem] md:w-[4.5rem] ${
-                i === active ? 'ring-2 ring-rose-500' : 'ring-1 ring-rose-100 hover:ring-rose-300'
-              }`}
-              aria-label={`Show photo ${i + 1}`}
-              aria-current={i === active ? 'true' : undefined}
-            >
-              <img {...imgProps(image, '80px')} alt="" className={`h-full w-full ${photoFit(image.url)}`} loading="lazy" />
-            </button>
-          ))}
+          {images.map((image, i) => {
+            const label = ASSETS[assetKeyForUrl(image.url)]?.label
+            return (
+              <button
+                key={image.id || i}
+                type="button"
+                onClick={() => scrollTo(i)}
+                className={`group min-w-14 max-w-20 flex-1 text-xs font-medium ${i === active ? 'text-rose-800' : 'text-muted'}`}
+                aria-label={`Show photo ${i + 1}${label ? ': ' + label : ''}`}
+                aria-current={i === active ? 'true' : undefined}
+              >
+                <img
+                  {...imgProps(image, '80px')}
+                  alt=""
+                  className={`aspect-square h-auto w-full rounded-lg bg-white ring-offset-2 ring-offset-ivory transition ${photoFit(image.url)} ${
+                    i === active ? 'ring-2 ring-rose-500' : 'ring-1 ring-rose-100 group-hover:ring-rose-300'
+                  }`}
+                  loading="lazy"
+                />
+                {label && <span className="mt-2 block">{label}</span>}
+              </button>
+            )
+          })}
         </div>
       )}
-      {zoom && <ZoomDialog images={images} index={active} setIndex={setActive} name={name} onClose={closeZoom} />}
+      {zoom && createPortal(
+        <ZoomDialog images={images} index={active} setIndex={setActive} name={name} onClose={closeZoom} />,
+        document.body,
+      )}
     </div>
   )
 }

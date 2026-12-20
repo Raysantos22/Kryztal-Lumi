@@ -3,11 +3,12 @@ import { Link, useLocation } from 'react-router-dom'
 import { ArrowRight, Banknote, Truck } from 'lucide-react'
 import { useStore } from '../lib/StoreContext.jsx'
 import { useSeo } from '../lib/useSeo.js'
-import { availableStock, priceRange } from '../lib/catalog.js'
+import { availableStock, priceRange, productImages } from '../lib/catalog.js'
 import { formatMoney } from '../lib/format.js'
 import { img } from '../content/assets.js'
 import { CLOSING, FEATURES, HERO, HOW_TO, LAUNCH_SLUG, MEET, SHADE } from '../content/crystalBlush.js'
 import { Eyebrow } from '../components/ui.jsx'
+import Gallery from '../components/Gallery.jsx'
 import { FeatureList } from '../components/Features.jsx'
 import { DuoOffer } from '../components/OrderOptions.jsx'
 import { PriceBlock } from '../components/OrderForm.jsx'
@@ -34,13 +35,8 @@ function Hero({ product, gloss, settings, price, soldOut }) {
   return (
     <section className="bg-blush-100" aria-labelledby="hero-title">
       <div className="container-page grid gap-6 pt-4 pb-10 md:grid-cols-[1fr_1fr] md:items-center md:gap-10 md:py-12 lg:gap-16 lg:py-16">
-        <div className="relative md:order-2">
-          <img
-            {...img('compactTop', '(min-width: 1152px) 520px, (min-width: 768px) 50vw, 100vw')}
-            fetchPriority="high"
-            loading="eager"
-            className="aspect-square h-auto w-full rounded-3xl object-cover object-[50%_46.5%] ring-1 ring-rose-100"
-          />
+        <div className="min-w-0 md:order-2">
+          <Gallery images={productImages(product)} name={product.name} />
         </div>
         <div className="md:order-1">
           <Eyebrow>{HERO.eyebrow}</Eyebrow>
@@ -121,7 +117,7 @@ function Meet({ product }) {
     <section id="shade" className="scroll-mt-20 py-16 sm:py-24" aria-labelledby="meet-title">
       <div className="container-page grid gap-10 md:grid-cols-2 md:items-center lg:gap-16">
         <div className="photo-frame">
-          <img {...img('panCloseup', '(min-width: 768px) 50vw, 100vw')} loading="lazy" className="aspect-square h-auto w-full object-cover" />
+          <img {...img('compactOpen', '(min-width: 768px) 50vw, 100vw')} loading="lazy" className="aspect-square h-auto w-full object-cover" />
         </div>
         <div>
           <Eyebrow>{product.subtitle || HERO.eyebrow}</Eyebrow>
