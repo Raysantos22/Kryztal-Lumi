@@ -9,6 +9,8 @@ import { handle } from '../server/http.js'
 
 const db = new PGlite()
 await db.exec(readFileSync(new URL('../database/checkout.sql',import.meta.url),'utf8'))
+await db.exec(readFileSync(new URL('../database/checkout-role.sql',import.meta.url),'utf8'))
+await db.exec('SET ROLE lumi_checkout_app')
 const mockStore = new Map()
 const pos = new Simulation({get:key=>mockStore.get(key),put:items=>{
   for (const [key,value] of Object.entries(items)) mockStore.set(key,value)

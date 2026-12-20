@@ -6,11 +6,19 @@ import { Ledger } from '../server/ledger.js'
 import { handle } from '../server/http.js'
 import { Checkout } from '../worker/checkout.js'
 import { Simulation } from '../worker/simulation.js'
+import { databaseOptions } from '../server/database.js'
+import { X509Certificate } from 'node:crypto'
 import endpoint from '../api/[route].js'
 
 const db=new PGlite()
 const schema=readFileSync(new URL('../database/checkout.sql',import.meta.url),'utf8')
-before(async()=>{await db.exec(schema); await db.exec(schema)})
+const grants=readFileSync(new URL('../database/checkout-role.sql',import.meta.url),'utf8')
+before(async()=>{
+  await db.exec(schema)
+  await db.exec(schema)
+  await db.exec(grants)
+  await db.exec('SET ROLE lumi_checkout_app')
+})
 after(async()=>{await db.close()})
 const order=()=>({
   key:crypto.randomUUID(),method:'cod',qty:1,product:'magic-blush',
@@ -31,6 +39,27 @@ function fixture() {
   }
   return {shop,data,pos,instance}
 }
+
+test('database TLS verifies Supabase poolers and ignores URL overrides',()=>{
+  const url='postgresql://user:password@region.pooler.supabase.com:6543/postgres'
+  const options=databaseOptions(url+'?sslmode=disable&sslcert=bad')
+  assert.equal(options.connectionString,url)
+  assert.equal(options.ssl.rejectUnauthorized,true)
+  const root=new X509Certificate(options.ssl.ca)
+  assert.equal(root.ca,true)
+  assert.match(root.subject,/CN=Supabase Root/)
+  const other=databaseOptions(url.replace('supabase.com','supabase.com.example.org'))
+  assert.deepEqual(other.ssl,{rejectUnauthorized:true})
+  assert.throws(()=>databaseOptions('https://example.org'))
+})
+
+test('the checkout role cannot delete receipts, change their identity, or modify the schema',async()=>{
+  for (const sql of [
+    'DELETE FROM lumi_checkout.receipts WHERE false',
+    'UPDATE lumi_checkout.receipts SET ref=ref WHERE false',
+    'CREATE TABLE lumi_checkout.forbidden (id int)',
+  ]) await assert.rejects(db.query(sql), {code:'42501'})
+})
 
 test('independent instances cannot sell the last unit twice, and a retry keeps the original receipt',async()=>{
   const {data,instance,pos,shop}=fixture()
@@ -92,7 +121,10 @@ test('rate limits span instances, expire and never include the source IP',async(
   assert.equal(await instance().ledger.allow('192.0.2.2'),true)
   const {rows}=await db.query('SELECT token FROM lumi_checkout.limits')
   assert.ok(rows.every(r=>/^[a-f0-9]{64}$/.test(r.token)))
-  await db.query("UPDATE lumi_checkout.limits SET expires=now()-interval '1 minute'")
+  // Only the fixture owner can backdate the expiry to simulate time passing.
+  await db.exec('RESET ROLE')
+  try { await db.query("UPDATE lumi_checkout.limits SET expires=now()-interval '1 minute'") }
+  finally { await db.exec('SET ROLE lumi_checkout_app') }
   assert.ok(await instance().ledger.allow('192.0.2.3'))
   assert.equal((await db.query('SELECT token FROM lumi_checkout.limits')).rows.length,1)
 })

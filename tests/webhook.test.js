@@ -9,6 +9,8 @@ test('only authenticated, newer updates to the same shop, reference and POS ID r
   const db = new PGlite()
   t.after(()=>db.close())
   await db.exec(readFileSync(new URL('../database/checkout.sql',import.meta.url),'utf8'))
+  await db.exec(readFileSync(new URL('../database/checkout-role.sql',import.meta.url),'utf8'))
+  await db.exec('SET ROLE lumi_checkout_app')
   const ledger=new Ledger(db,'123')
   const ref='KL-0123456789ABCDEF', key='order:'+ref
   const entry={ref,fingerprint:'test',qty:1,total:549}
