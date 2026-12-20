@@ -1,12 +1,9 @@
-// Content pages: About, FAQ, Shipping & Returns, Contact. Text comes from
-// Admin → Settings so the owner can edit it.
+// Customer-facing information from the approved store settings.
 import { Link } from 'react-router-dom'
 import { Mail, MessageCircle, Phone } from 'lucide-react'
-import { api } from '../lib/api/index.js'
-import { useAsync } from '../lib/useAsync.js'
 import { useStore } from '../lib/StoreContext.jsx'
 import { useSeo } from '../lib/useSeo.js'
-import { formatMoney, messengerLink, socialLinks, telLink, viberLink, whatsappLink } from '../lib/format.js'
+import { messengerLink, socialLinks, telLink, viberLink, whatsappLink } from '../lib/format.js'
 import { img } from '../content/assets.js'
 import { Eyebrow, PageHeader } from '../components/ui.jsx'
 import { SOCIAL_ICONS, Sparkle } from '../components/icons.jsx'
@@ -16,10 +13,9 @@ function Prose({ children }) {
 }
 
 export function About() {
-  const { settings } = useStore()
-  const { products } = useStore()
+  const { settings, products } = useStore()
   const only = products.length === 1 ? products[0] : null
-  useSeo({ title: 'About', description: 'About Kryztal Lumi, the Filipino beauty label behind Crystal Blush, our color-changing blush.' })
+  useSeo({ title: 'About', description: 'Discover Kryztal Lumi and Magic Blush, a color-changing lip balm.' })
   return (
     <div className="pb-20">
       <PageHeader eyebrow="Our story" title="About Kryztal Lumi">
@@ -27,19 +23,19 @@ export function About() {
       </PageHeader>
       <div className="container-page grid gap-12 py-14 md:grid-cols-[1fr_1.2fr] md:items-center">
         <div className="overflow-hidden rounded-3xl bg-pearl">
-          <img {...img('lifestyleBrush', '(min-width: 768px) 45vw, 100vw')} loading="lazy" className="aspect-[4/3] h-auto w-full object-cover object-[70%_50%]" />
+          <img {...img('compactTop', '(min-width: 768px) 45vw, 100vw')} loading="lazy" className="aspect-square h-auto w-full object-cover object-[50%_46.5%]" />
         </div>
         <div>
           <Eyebrow>Kryztal · Lumi</Eyebrow>
-          <h2 className="mt-3 font-display text-4xl text-noir">Starting with one blush</h2>
+          <h2 className="mt-3 font-display text-4xl text-noir">A balm that turns rosy pink</h2>
           <div className="mt-5">
             <Prose>{settings?.about}</Prose>
           </div>
           <ul className="mt-8 grid gap-4 sm:grid-cols-3">
             {[
-              ['Starting small', 'We begin with one product, Crystal Blush, and add new pieces slowly.'],
-              ['Easy to order', 'Order online without an account and follow your parcel on Track order.'],
-              ['Nationwide', 'We ship to every province in the Philippines.'],
+              ['One compact', 'A lip balm with a soft, glossy finish.'],
+              ['Easy to order', 'Order online without an account and pay on delivery.'],
+              ['Free shipping', 'Available throughout the Philippines.'],
             ].map(([t, b]) => (
               <li key={t} className="border-t border-rose-300 pt-4">
                 <h3 className="font-sans text-sm font-semibold text-noir">{t}</h3>
@@ -61,7 +57,7 @@ export function Faq() {
   const faq = settings?.faq || []
   useSeo({
     title: 'FAQ',
-    description: 'Answers about Crystal Blush, ordering, cash on delivery, delivery times and returns.',
+    description: 'Answers about Magic Blush, ordering, cash on delivery and shipping.',
     jsonLd: faq.length
       ? {
           '@context': 'https://schema.org',
@@ -92,7 +88,7 @@ export function Faq() {
           </div>
         )}
         <p className="mt-10 text-center text-muted">
-          Still wondering? <Link to="/contact" className="text-rose-700 underline underline-offset-2">Contact us</Link>.
+          Check an existing order on the <Link to="/track" className="text-rose-700 underline underline-offset-2">Track order</Link> page.
         </p>
       </div>
     </div>
@@ -101,73 +97,29 @@ export function Faq() {
 
 export function ShippingReturns() {
   const { settings } = useStore()
-  const zones = useAsync(() => api.listShippingZones(), [])
-  useSeo({ title: 'Shipping & Returns', description: 'Shipping fees, delivery times, payment options and our exchange policy.' })
-  const free =
-    settings?.free_shipping_mode === 'all'
-      ? 'Free shipping on every order.'
-      : settings?.free_shipping_mode === 'threshold'
-        ? `Free shipping on orders of ${formatMoney(settings.free_shipping_threshold)} or more.`
-        : null
+  useSeo({ title: 'Shipping & payment', description: 'Free shipping and cash on delivery in the Philippines.' })
 
   return (
     <div className="pb-20">
-      <PageHeader eyebrow="Delivery" title="Shipping & Returns" />
-      <div className="container-page max-w-3xl space-y-14 py-12">
+      <PageHeader eyebrow="Delivery" title="Shipping & payment" />
+      <div className="container-page max-w-3xl space-y-10 py-12">
         <section>
-          <h2 className="font-display text-3xl text-noir">Shipping</h2>
-          <div className="mt-4">
-            <Prose>{settings?.shipping_policy}</Prose>
-          </div>
-          <div className="mt-6 overflow-hidden rounded-xl ring-1 ring-rose-100">
-            <table className="w-full text-left text-sm" data-testid="zones-table">
-              <thead className="bg-blush-100 text-[0.68rem] tracking-[0.2em] text-noir uppercase">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Area</th>
-                  <th className="px-4 py-3 font-medium">Delivery</th>
-                  <th className="px-4 py-3 text-right font-medium">Fee</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-rose-100 bg-white">
-                {(zones.data || []).map((z) => (
-                  <tr key={z.id}>
-                    <td className="px-4 py-3 text-noir">{z.name}</td>
-                    <td className="px-4 py-3 text-muted">{z.delivery_time || '—'}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{settings?.free_shipping_mode === 'all' ? 'FREE' : formatMoney(z.fee)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {free && <p className="mt-3 text-sm font-medium text-rose-700">{free}</p>}
-          {Number(settings?.min_order_amount) > 0 && (
-            <p className="mt-2 text-sm text-muted">Minimum order: {formatMoney(settings.min_order_amount)}.</p>
-          )}
+          <h2 className="font-display text-3xl text-noir">Free shipping</h2>
+          <p className="mt-3 leading-relaxed text-ink">{settings?.shipping_policy}</p>
         </section>
-
-        <section>
-          <h2 className="font-display text-3xl text-noir">Payment</h2>
-          <ul className="mt-4 space-y-3 text-ink/85">
-            {settings?.cod_enabled && (
-              <li>
-                <strong className="font-medium text-noir">Cash on delivery</strong> — pay the courier in cash when your parcel arrives.
-              </li>
-            )}
-            {settings?.gcash_enabled && (
-              <li>
-                <strong className="font-medium text-noir">GCash</strong> — pay by QR code or GCash number at checkout and enter your
-                reference number. Unpaid GCash orders are cancelled after {settings.gcash_expiry_hours} hours.
-              </li>
-            )}
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="font-display text-3xl text-noir">Returns &amp; exchanges</h2>
-          <div className="mt-4">
-            <Prose>{settings?.returns_policy}</Prose>
-          </div>
-        </section>
+        {settings?.cod_enabled && (
+          <section>
+            <h2 className="font-display text-3xl text-noir">Cash on delivery</h2>
+            <p className="mt-3 leading-relaxed text-ink">Pay the courier in cash when your parcel arrives. You can review the full amount at checkout.</p>
+          </section>
+        )}
+        {settings?.returns_policy && (
+          <section>
+            <h2 className="font-display text-3xl text-noir">Returns &amp; exchanges</h2>
+            <div className="mt-4"><Prose>{settings.returns_policy}</Prose></div>
+          </section>
+        )}
+        <Link to="/track" className="btn-outline">Track your order</Link>
       </div>
     </div>
   )
@@ -187,14 +139,12 @@ export function Contact() {
 
   return (
     <div className="pb-20">
-      <PageHeader eyebrow="Say hello" title="Contact us">
-        Questions about your order or our products? We&apos;d love to help.
-      </PageHeader>
+      <PageHeader eyebrow="Help" title={methods.length || socials.length ? "Contact us" : "Order help"} />
       <div className="container-page max-w-3xl py-12">
         {methods.length === 0 && socials.length === 0 ? (
           <div className="rounded-xl bg-blush-50 p-8 text-center" data-testid="contact-empty">
             <Sparkle className="mx-auto h-8 w-8 text-rose-500" />
-            <p className="mt-4 text-noir">Our contact channels are opening soon.</p>
+            <p className="mt-4 text-noir">Questions about Magic Blush? <Link to="/faq" className="underline">Read our FAQs</Link>.</p>
             <p className="mt-2 text-sm text-muted">
               Already ordered? You can check your order any time on the <Link to="/track" className="underline">Track order</Link> page.
             </p>
@@ -231,7 +181,7 @@ export function Contact() {
           </ul>
         )}
         <p className="mt-10 text-center text-sm text-muted">
-          For order updates, have your order number ready (it starts with KL-).
+          For order updates, have your order number ready.
         </p>
       </div>
     </div>

@@ -1,79 +1,43 @@
-// =====================================================================
-// Storefront copy for the launch product, Crystal Blush.
-//
-// Operational data (name, price, stock, limits, shipping, policies, FAQ)
-// always comes from the database and is edited in /admin. This file holds
-// the marketing copy for the home page and the product page sections, and
-// only says what the supplied product material supports.
-// Images live in ./assets.js.
-// =====================================================================
-
-export const LAUNCH_SLUG = 'crystal-blush'
-
-// Claims seen in supplier material but not yet confirmed for this exact
-// formula. Turn one on only with documentation for this product; it then
-// appears in the feature lists on the home and product pages.
-export const CLAIMS = {
-  vegan: false,
-  crueltyFree: false,
-}
+// Keep the original module path for the storefront's catalog helpers.
+export const LAUNCH_SLUG = 'magic-blush'
 
 export const HERO = {
-  eyebrow: 'Color-changing blush',
+  eyebrow: 'Magic Blush Lip Balm',
   title: ['A little color.', 'A little Lumi.'],
-  text: 'Meet Crystal Blush, our color-changing blush.',
-  primary: 'Shop Crystal Blush',
+  text: 'Meet Magic Blush, a clear lip balm that turns rosy pink on your lips.',
+  primary: 'Shop Magic Blush',
   secondary: 'Explore the shade',
 }
 
 export const MEET = {
-  title: 'Meet Crystal Blush',
+  title: 'Meet Magic Blush',
   paragraphs: [
-    'A blush with a color-changing effect on application. In the compact, Crystal Blush is a pale, pearly pan with a fine shimmer.',
-    'On your cheeks, the color develops into a pink flush. Discover its shade on your skin and blend it into your desired look.',
+    'The balm looks pale yellow in the compact. Swipe it onto your lips and it goes on clear, then develops into a soft pink.',
+    'Your lips’ natural pH helps shape the shade. The finish stays glossy.',
   ],
 }
 
 export const SHADE = {
-  title: 'See the shade',
-  intro: 'How Crystal Blush looks in the compact is different from how it looks on skin.',
   inCompact: 'In the compact',
-  inCompactText: 'Pale and pearly, with a fine shimmer.',
-  onSkin: 'On skin',
-  onSkinText: 'The color develops into a pink flush.',
-  developTitle: 'Just applied, color developed, blended finish',
-  developNote: 'Illustrative concept, not actual stage photos.',
-  stages: ['Just applied', 'Color developed', 'Blended finish'],
-  note: 'Shade appearance may vary.',
+  inCompactText: 'A pale yellow balm in a clear round case.',
+  onSkin: 'On your lips',
+  onSkinText: 'Clear at first, then a glossy rosy pink.',
+  note: 'The shade can vary from person to person.',
 }
 
-// Feature list (home "Product details" + product page). `icon` is a key in
-// FEATURE_ICONS (components/featureIcons.jsx).
-const BASE_FEATURES = [
-  { icon: 'change', title: 'Color-changing formula', text: 'The color develops on application, so it looks different on your cheeks than in the pan.' },
-  { icon: 'compact', title: 'Compact format', text: 'A clear, round compact with the pan on show.' },
-  { icon: 'cheeks', title: 'For cheeks', text: 'Apply to the cheeks and blend to the look you like.' },
+export const FEATURES = [
+  { icon: 'change', title: 'Color-changing formula', text: 'The clear balm turns rosy pink on your lips.' },
+  { icon: 'moisture', title: 'Deep moisture', text: 'Helps keep lips soft and hydrated.' },
+  { icon: 'sun', title: 'SPF 15', text: 'Sun protection for your lips.' },
 ]
-const CLAIM_FEATURES = [
-  CLAIMS.vegan && { icon: 'vegan', title: 'Vegan', text: 'Confirmed vegan formula.' },
-  CLAIMS.crueltyFree && { icon: 'crueltyFree', title: 'Cruelty-free', text: 'Confirmed cruelty-free.' },
-].filter(Boolean)
-export const FEATURES = [...BASE_FEATURES, ...CLAIM_FEATURES]
 
-export const LIFESTYLE = {
-  eyebrow: 'On your vanity',
-  title: 'A little color for every day',
-  text: 'A clear compact and a soft flush of color. Keep it on your vanity or in your bag.',
-}
-
-// Fallback steps when the product has no "How to use" text in /admin.
 export const HOW_TO = [
-  { title: 'Tap', text: 'Lightly tap a fingertip or a soft brush on the pan.' },
-  { title: 'Apply', text: 'Press onto your cheeks.' },
-  { title: 'Blend', text: 'Blend out and build up gradually to the look you like.' },
+  { title: 'Tap', text: 'Use a clean fingertip to pick up a little balm.' },
+  { title: 'Apply', text: 'Smooth it evenly over your lips.' },
+  { title: 'Let the shade develop', text: 'Watch the clear balm turn rosy pink.' },
 ]
 
 export const CLOSING = {
   title: 'Ready for a little Lumi?',
-  text: 'Order Crystal Blush online and pay when it arrives.',
+  text: 'Pay in cash when your order arrives.',
 }

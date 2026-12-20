@@ -1,25 +1,63 @@
-// Single data-access surface for the whole app. Two implementations share
-// the same function names:
-//   supabaseApi.js — the real backend (Supabase JS client + edge functions)
-//   demoApi.js     — in-browser Postgres (PGlite) running the same SQL
-//                    migrations, used when no Supabase project is configured
-// Only the active implementation is downloaded.
-import { DEMO_MODE } from '../config.js'
+import { createSampleApi } from './sample.js'
+import { product, settings } from '../../content/store.js'
+import { ApiError } from './errors.js'
 
-const implPromise = DEMO_MODE ? import('./demoApi.js') : import('./supabaseApi.js')
+async function request(path, body) {
+  let response, data
+  try {
+    response = await fetch('/api/' + path, {
+      cache:'no-store', redirect:'error', signal:AbortSignal.timeout(body ? 30000 : 12000),
+      ...(body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {}),
+    })
+    data = await response.json()
+  } catch {
+    throw new ApiError(path === 'orders'
+      ? 'We could not confirm the order. Keep this tab open and retry with the same details.'
+      : 'The shop could not be reached. Please try again.')
+  }
+  if (!response.ok) throw new ApiError(data.message || 'Please try again.',{hint:data.code,code:response.status})
+  return data
+}
 
-export const api = new Proxy(
-  {},
-  {
-    get(_, name) {
-      if (name === 'then' || typeof name === 'symbol') return undefined
-      return async (...args) => {
-        const impl = await implPromise
-        if (typeof impl[name] !== 'function') throw new Error(`api.${String(name)} is not implemented`)
-        return impl[name](...args)
-      }
-    },
+let pendingCatalog
+async function inventory() {
+  if (!pendingCatalog) {
+    pendingCatalog=request('catalog').finally(()=>{pendingCatalog=null})
+  }
+  return pendingCatalog
+}
+
+// A key survives retries and refreshes in this tab. Only a confirmed receipt
+// retires it, so a lost reply cannot silently create a second order.
+const slot = 'kl-pos-checkout-v1'
+let checkoutKey
+function getKey() {
+  try { checkoutKey ||= sessionStorage.getItem(slot) } catch { /* memory only */ }
+  checkoutKey ||= crypto.randomUUID()
+  try { sessionStorage.setItem(slot, checkoutKey) } catch { /* memory only */ }
+  return checkoutKey
+}
+
+const checkoutApi = {
+  async getSettings() {return {...settings,preview:(await inventory()).preview}},
+  async listProducts() {return [{...product,stock:(await inventory()).stock}]},
+  async getProduct(slug) {
+    return slug === product.slug ? (await api.listProducts())[0] : null
   },
-)
+  async listCategories() {return []},
+  async listCommunity() {return []},
+  async listShippingZones() {return [{name:'Philippines',fee:0}]},
+  async locations(level,province='',city='') {
+    return request('locations?' + new URLSearchParams({level,province,city}))
+  },
+  async createOrder(body) {
+    const order = await request('orders',{...body,key:getKey()})
+    if (!order?.order_no) throw new ApiError('We could not confirm this order yet.')
+    checkoutKey = undefined
+    try {sessionStorage.removeItem(slot)} catch { /* memory only */ }
+    return order
+  },
+  async getOrder(ref,phone) {return request('track',{ref,phone})},
+}
 
-export { ApiError, toApiError } from './errors.js'
+export const api = import.meta.env.KL_SAMPLE ? createSampleApi() : checkoutApi

@@ -24,7 +24,7 @@ const absolute = (url) => (!url || /^(https?:|data:)/.test(url) ? url : `${SITE_
 export function useSeo({ title, description, image, type = 'website', jsonLd = null, noindex = false }) {
   const ld = jsonLd ? JSON.stringify(jsonLd) : null
   useEffect(() => {
-    const fullTitle = title ? `${title} · Kryztal Lumi` : 'Kryztal Lumi — Crystal Blush, color-changing blush'
+    const fullTitle = title ? `${title} · Kryztal Lumi` : 'Kryztal Lumi — Magic Blush Lip Balm'
     document.title = fullTitle
     setMeta('name', 'description', description)
     setMeta('property', 'og:title', fullTitle)
@@ -32,7 +32,7 @@ export function useSeo({ title, description, image, type = 'website', jsonLd = n
     setMeta('property', 'og:type', type)
     setMeta('property', 'og:url', window.location.href.split('?')[0])
     setMeta('property', 'og:image', absolute(image && !image.startsWith('data:') ? image : DEFAULT_IMAGE))
-    setMeta('name', 'robots', noindex ? 'noindex' : null)
+    setMeta('name', 'robots', (noindex || import.meta.env.KL_SAMPLE) ? 'noindex, nofollow' : null)
 
     let script = document.getElementById('kl-jsonld')
     if (ld) {

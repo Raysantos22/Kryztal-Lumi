@@ -10,7 +10,7 @@ export function StoreProvider({ children }) {
   const reload = useCallback(async () => {
     try {
       const [settings, products, categories] = await Promise.all([api.getSettings(), api.listProducts(), api.listCategories()])
-      if (!settings) throw new Error('The shop is not set up yet — run the migrations and seed (see README).')
+      if (!settings) throw new Error('The shop is temporarily unavailable.')
       setState({ settings, products, categories, loading: false, error: null })
     } catch (error) {
       setState((s) => ({ ...s, loading: false, error }))

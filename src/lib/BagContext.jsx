@@ -1,3 +1,4 @@
+import { MAX_QTY } from './pricing.js'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useStore } from './StoreContext.jsx'
 import { resolveBag } from './catalog.js'
@@ -6,7 +7,7 @@ import { resolveBag } from './catalog.js'
 // quantities are stored; prices always come from the current catalogue,
 // and the server re-prices everything when the order is placed.
 const BagContext = createContext(null)
-const KEY = 'kl-bag-v1'
+const KEY = 'kl-magic-bag-v2'
 const MAX_LINES = 20
 
 function load() {
@@ -15,7 +16,7 @@ function load() {
     if (!Array.isArray(raw)) return []
     return raw
       .filter((l) => l && typeof l.product_id === 'string' && Number.isInteger(l.quantity) && l.quantity > 0)
-      .map((l) => ({ product_id: l.product_id, variant_id: l.variant_id || null, quantity: Math.min(l.quantity, 99) }))
+      .map((l) => ({ product_id: l.product_id, variant_id: l.variant_id || null, quantity: Math.min(l.quantity, MAX_QTY) }))
       .slice(0, MAX_LINES)
   } catch {
     return []
@@ -46,9 +47,9 @@ export function BagProvider({ children }) {
 
   const add = useCallback((productId, variantId = null, quantity = 1) => {
     setLines((ls) => {
-      const line = { product_id: productId, variant_id: variantId || null, quantity }
+      const line = { product_id: productId, variant_id: variantId || null, quantity: Math.min(quantity, MAX_QTY) }
       const existing = ls.find((l) => same(l, line))
-      if (existing) return ls.map((l) => (same(l, line) ? { ...l, quantity: Math.min(l.quantity + quantity, 99) } : l))
+      if (existing) return ls.map((l) => (same(l, line) ? { ...l, quantity: Math.min(l.quantity + quantity, MAX_QTY) } : l))
       return [...ls, line].slice(-MAX_LINES)
     })
   }, [])
@@ -57,7 +58,7 @@ export function BagProvider({ children }) {
     setLines((ls) =>
       quantity <= 0
         ? ls.filter((l) => !same(l, { product_id: productId, variant_id: variantId }))
-        : ls.map((l) => (same(l, { product_id: productId, variant_id: variantId }) ? { ...l, quantity: Math.min(quantity, 99) } : l)),
+        : ls.map((l) => (same(l, { product_id: productId, variant_id: variantId }) ? { ...l, quantity: Math.min(quantity, MAX_QTY) } : l)),
     )
   }, [])
 

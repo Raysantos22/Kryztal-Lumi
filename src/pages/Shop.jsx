@@ -18,13 +18,13 @@ export default function Shop() {
   const { products, categories } = useStore()
   const [params, setParams] = useSearchParams()
   const category = params.get('category') || ''
-  const sort = SORTS[params.get('sort')] ? params.get('sort') : 'featured'
+  const sort = Object.hasOwn(SORTS, params.get('sort')) ? params.get('sort') : 'featured'
   const q = params.get('q') || ''
   const showSearch = params.has('search') || !!q
 
   useSeo({
     title: 'Shop',
-    description: 'Shop Kryztal Lumi beauty, starting with Crystal Blush, our color-changing blush. Nationwide shipping in the Philippines.',
+    description: 'Shop Magic Blush Lip Balm from Kryztal Lumi with free shipping throughout the Philippines.',
   })
 
   // Only show categories that actually have products.
@@ -47,7 +47,7 @@ export default function Shop() {
   return (
     <div className="pb-20">
       <PageHeader eyebrow="The collection" title="Shop">
-        Beauty from Kryztal Lumi, starting with Crystal Blush.
+        Magic Blush Lip Balm by Kryztal Lumi.
       </PageHeader>
       <div className="container-page pt-8">
         {showSearch && (
@@ -86,7 +86,7 @@ export default function Shop() {
               {products.length} product{products.length === 1 ? '' : 's'}
             </p>
           )}
-          <label className="flex items-center gap-2 text-sm text-muted">
+          {products.length > 1 && <label className="flex items-center gap-2 text-sm text-muted">
             Sort
             <select className="input w-auto! py-1.5!" value={sort} onChange={(e) => update('sort', e.target.value === 'featured' ? '' : e.target.value)}>
               {Object.entries(SORTS).map(([k, s]) => (
@@ -95,7 +95,7 @@ export default function Shop() {
                 </option>
               ))}
             </select>
-          </label>
+          </label>}
         </div>
 
         {list.length === 0 ? (

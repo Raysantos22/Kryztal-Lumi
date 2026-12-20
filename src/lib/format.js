@@ -33,6 +33,9 @@ export function formatDateTime(iso) {
 }
 
 export const ORDER_STATUS = {
+  processing: { label:'Processing', style:'bg-stone-100 text-stone-700' },
+  returning: { label:'Returning', style:'bg-stone-100 text-stone-700' },
+  partial: { label:'Partial return', style:'bg-stone-100 text-stone-700' },
   awaiting_payment: { label: 'Awaiting payment', style: 'bg-amber-100 text-amber-900' },
   new: { label: 'New', style: 'bg-sky-100 text-sky-900' },
   confirmed: { label: 'Confirmed', style: 'bg-emerald-100 text-emerald-900' },

@@ -3,6 +3,7 @@ import { useBag } from '../lib/BagContext.jsx'
 import { useStore } from '../lib/StoreContext.jsx'
 import { availableStock, hasVariants, priceRange, primaryImage, productBadges } from '../lib/catalog.js'
 import { formatMoney } from '../lib/format.js'
+import { PriceBlock } from './OrderForm.jsx'
 import { assetKeyForUrl, img } from '../content/assets.js'
 import { ImagePlaceholder, ProductBadges } from './ui.jsx'
 
@@ -25,7 +26,7 @@ export default function ProductCard({ product }) {
             src={image.url}
             alt={image.alt || product.name}
             loading="lazy"
-            className={`aspect-square h-auto w-full object-contain transition duration-500 group-hover:scale-[1.02] ${soldOut ? 'opacity-60' : ''}`}
+            className={`aspect-square h-auto w-full object-cover object-[50%_46.5%] transition duration-500 group-hover:scale-[1.02] ${soldOut ? 'opacity-60' : ''}`}
           />
         ) : (
           <ImagePlaceholder className="aspect-square w-full" />
@@ -39,13 +40,13 @@ export default function ProductCard({ product }) {
           </Link>
         </h3>
         {product.subtitle && <p className="mt-0.5 text-sm text-muted">{product.subtitle}</p>}
-        <p className="mt-2 tabular-nums">
-          {product.compare_at_price && Number(product.compare_at_price) > min && (
-            <s className="mr-2 text-sm text-stone-400">{formatMoney(product.compare_at_price)}</s>
+        {min === max ? (
+          <PriceBlock className="mt-3" price={min} compareAt={product.compare_at_price} />
+        ) : <p className="mt-2 tabular-nums">{formatMoney(min)} – {formatMoney(max)}</p>}
+        <div className="mt-4 grid gap-3">
+          {!soldOut && !variants && (
+            <Link to={`/product/${product.slug}#order-form`} className="btn-solid w-full">Order now</Link>
           )}
-          {min === max ? formatMoney(min) : `${formatMoney(min)} – ${formatMoney(max)}`}
-        </p>
-        <div className="mt-4">
           {soldOut ? (
             <span className="btn-outline w-full cursor-default opacity-50">Sold out</span>
           ) : variants ? (

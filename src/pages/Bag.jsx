@@ -33,11 +33,10 @@ export default function Bag() {
           </ul>
           <aside className="space-y-4 rounded-xl bg-blush-50 p-6" aria-label="Bag summary">
             <div className="flex items-baseline justify-between">
-              <span className="tracked-caps text-[0.7rem]">Subtotal</span>
+              <span className="tracked-caps text-[0.7rem]">Order total</span>
               <span className="font-display text-3xl tabular-nums">{formatMoney(subtotal)}</span>
             </div>
             <FreeShippingNote subtotal={subtotal} />
-            <p className="text-xs text-muted">Shipping is calculated at checkout from your province.</p>
             {hasProblems && <Notice tone="warn">Please update the items marked above.</Notice>}
             <button type="button" className="btn-solid w-full" disabled={hasProblems} onClick={() => navigate('/checkout')}>
               Checkout

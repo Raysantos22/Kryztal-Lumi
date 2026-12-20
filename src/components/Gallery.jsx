@@ -1,6 +1,6 @@
 // Product photo gallery: swipeable strip (scroll-snap) with arrow buttons,
 // thumbnails, and a zoom dialog (keyboard: ←/→ to browse, Esc to close).
-// Photos are contained in a square frame, never cropped.
+// Frame the full compact inside the photograph’s white top and bottom margins.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, X, ZoomIn } from 'lucide-react'
 import { assetKeyForUrl, img } from '../content/assets.js'
@@ -68,7 +68,7 @@ function ZoomDialog({ images, index, setIndex, name, onClose }) {
             <img
               {...imgProps(image, '100vw')}
               alt={image.alt || name}
-              className="max-h-full max-w-full object-contain transition-transform duration-200"
+              className="aspect-square w-[min(95vw,74dvh)] max-w-full object-cover object-[50%_46.5%] transition-transform duration-200"
               style={{ transform: zoomed ? 'scale(2.2)' : 'none', transformOrigin: origin }}
             />
           </button>
@@ -101,16 +101,23 @@ export default function Gallery({ images, name }) {
     el.scrollTo({ left: i * el.clientWidth, behavior: reducedMotion() ? 'auto' : 'smooth' })
   }, [])
 
-  // Keep the active thumbnail in view.
+  // Scroll just the thumbnail row. scrollIntoView would also move the
+  // whole page on short screens as soon as the gallery mounted.
   useEffect(() => {
-    thumbs.current?.children[active]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' })
+    const row = thumbs.current
+    const thumb = row?.children[active]
+    if (!thumb || row.scrollWidth <= row.clientWidth) return
+    const bounds = row.getBoundingClientRect()
+    const target = thumb.getBoundingClientRect()
+    const dx = target.left < bounds.left ? target.left - bounds.left : Math.max(0, target.right - bounds.right)
+    if (dx) row.scrollBy({ left: dx, behavior: reducedMotion() ? 'auto' : 'smooth' })
   }, [active])
 
   if (!images.length) return <ImagePlaceholder className="aspect-square w-full rounded-2xl" />
 
   const onScroll = () => {
     const el = strip.current
-    if (el) setActive(Math.round(el.scrollLeft / el.clientWidth))
+    if (el?.clientWidth) setActive(Math.max(0, Math.min(images.length - 1, Math.round(el.scrollLeft / el.clientWidth))))
   }
   const openZoom = (i) => {
     setActive(i)
@@ -141,7 +148,7 @@ export default function Gallery({ images, name }) {
                 alt={image.alt || name}
                 width={p.width || 1200}
                 height={p.height || 1200}
-                className="aspect-square h-auto w-full object-contain"
+                className="aspect-square h-auto w-full object-cover object-[50%_46.5%]"
                 loading={i === 0 ? 'eager' : 'lazy'}
                 fetchPriority={i === 0 ? 'high' : undefined}
                 data-testid={i === active ? 'product-main-image' : undefined}
@@ -180,8 +187,7 @@ export default function Gallery({ images, name }) {
       {images.length > 1 && (
         <div
           ref={thumbs}
-          className="no-scrollbar mt-3 flex gap-2 overflow-x-auto p-1 md:grid md:overflow-visible"
-          style={{ gridTemplateColumns: `repeat(${Math.min(images.length, 7)}, minmax(0, 1fr))` }}
+          className="no-scrollbar mt-3 flex gap-2.5 overflow-x-auto p-1"
           role="group"
           aria-label="Choose a photo"
         >
@@ -190,13 +196,13 @@ export default function Gallery({ images, name }) {
               key={image.id || i}
               type="button"
               onClick={() => scrollTo(i)}
-              className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-white ring-offset-2 ring-offset-ivory transition md:aspect-square md:h-auto md:w-full ${
+              className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-white ring-offset-2 ring-offset-ivory transition md:h-[4.5rem] md:w-[4.5rem] ${
                 i === active ? 'ring-2 ring-rose-500' : 'ring-1 ring-rose-100 hover:ring-rose-300'
               }`}
               aria-label={`Show photo ${i + 1}`}
               aria-current={i === active ? 'true' : undefined}
             >
-              <img {...imgProps(image, '80px')} alt="" className="h-full w-full object-contain" loading="lazy" />
+              <img {...imgProps(image, '80px')} alt="" className="h-full w-full object-cover object-[50%_46.5%]" loading="lazy" />
             </button>
           ))}
         </div>

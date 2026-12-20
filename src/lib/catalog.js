@@ -1,3 +1,4 @@
+import { totalFor } from './pricing.js'
 import { ASSETS, LAUNCH_GALLERY, assetUrl } from '../content/assets.js'
 import { LAUNCH_SLUG } from '../content/crystalBlush.js'
 
@@ -25,17 +26,9 @@ export function priceRange(product) {
   return { min: Math.min(...prices), max: Math.max(...prices) }
 }
 
-// Placeholder images from the first seed (the old black carton). They stay
-// in the live database until supabase/manual/crystal-blush-refresh.sql is
-// run, but they no longer show the current product.
-const LEGACY_IMAGE_URLS = new Set(['/images/product-box.webp', '/images/product-pan.webp', '/images/product-mockup.webp', '/images/product-back.webp'])
-
-// Photos to show for a product: its images from the database (Admin →
-// Products), minus the legacy placeholders. The launch product falls back
-// to the curated gallery in content/assets.js while it has none.
 export function productImages(product) {
   if (!product) return []
-  const images = (product.images || []).filter((i) => !LEGACY_IMAGE_URLS.has(i.url))
+  const images = product.images || []
   if (images.length || product.slug !== LAUNCH_SLUG) return images
   return LAUNCH_GALLERY.map((key) => ({ id: key, url: assetUrl(key), alt: ASSETS[key].alt }))
 }
@@ -74,7 +67,7 @@ export function resolveBag(lines, products) {
       product,
       variant,
       unitPrice,
-      lineTotal: unitPrice * line.quantity,
+      lineTotal: product?.id === 'magic-blush' ? totalFor(line.quantity) : unitPrice * line.quantity,
       image: variant?.image_url || primaryImage(product)?.url || null,
       maxQuantity: product ? Math.max(1, Math.min(stock === Infinity ? 99 : stock, product.max_per_order)) : 1,
       problem,

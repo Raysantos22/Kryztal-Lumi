@@ -1,3 +1,27 @@
+# Kryztal Lumi · Magic Blush
+
+The current storefront is a Vite app with one Vercel function. Magic Blush costs ₱549 for one or ₱1,000 for two, including delivery. Checkout uses cash on delivery. The original Supabase storefront notes follow below for reference.
+
+## Try checkout
+
+- Vercel preview branches use sample addresses and a test receipt in this browser tab. They make no POS requests.
+- For local testing run `npm ci`, `npm test`, `npm run build` and `npm run preview`. In another terminal, run `npm run smoke`. This uses the in-memory test database and simulated inventory.
+- Run `npm run build:sample` followed by `npm run preview` and `node scripts/smoke.mjs --sample` to test the browser-only demo.
+- `node scripts/check-pos.mjs` accepts the shop key on standard input for a read-only catalog check. Keep secrets out of shell history, Git, client variables and preview deployments.
+
+## Production configuration
+
+1. Use the existing Vercel project `kryztal-lumi-o5ee` with a commercial hosting plan. The other project linked to this repo is excluded by the ignored build command.
+2. Apply [the checkout schema](database/checkout.sql) once in PostgreSQL. Keep the schema private and use a server role with usage on this schema and read/write access to its tables. Set `CHECKOUT_DATABASE_URL` in Production using the provider's TLS-enabled PostgreSQL connection string. The connection uses certificate verification and ignores URL options.
+3. In Vercel Production, configure `PANCAKE_API_KEY` with inventory, location and order access. Set `MODE` to `live` only for the approved launch. Secrets must never have the VITE_ prefix.
+4. Serve the shop over HTTPS at kryztallumi.store and redirect www to the apex. Keep the registrar and email DNS intact. Test the production hostname and POS before advertising.
+5. The website sends orders through the Pancake API. For status updates, set a separate random `PANCAKE_WEBHOOK_SECRET` of at least 32 characters on Production. Configure only the orders event in Pancake POS with URL `https://kryztallumi.store/api/pancake` and the same secret in the `X-Lumi-Webhook` header. Review any existing receiver before changing it. Verify a real event matches the mapping. Tracking also checks the POS directly.
+6. Manage products and orders in Pancake POS. The old admin UI and historical order lookup are outside this flow. Keep older order data accessible to staff.
+
+---
+
+## Previous storefront documentation
+
 # Kryztal Lumi — Online Shop
 
 The online shop for **Kryztal Lumi**, a Filipino beauty brand. It launches with one product, the

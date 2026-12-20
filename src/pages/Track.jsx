@@ -3,31 +3,30 @@ import { useSearchParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { api } from '../lib/api/index.js'
 import { useSeo } from '../lib/useSeo.js'
-import { isValidPhone } from '../lib/format.js'
+import { mobileNumber } from '../lib/pricing.js'
 import { ErrorBox, Field, PageHeader, Spinner } from '../components/ui.jsx'
 import OrderDetails from '../components/OrderDetails.jsx'
 
 export default function Track() {
   const [params] = useSearchParams()
   const [orderNo, setOrderNo] = useState(params.get('order') || '')
-  const [phone, setPhone] = useState('')
+  const [phone, setPhone] = useState(import.meta.env.KL_SAMPLE ? '09000000000' : '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [order, setOrder] = useState(null)
-  const [searched, setSearched] = useState(null)
 
-  useSeo({ title: 'Track your order', description: 'Check the status, courier and tracking number of your Kryztal Lumi order.' })
+  useSeo({ title: 'Track your order', description: 'Check the status of your Kryztal Lumi order.', noindex:true })
 
   const submit = async (e) => {
     e.preventDefault()
     setError(null)
+    setOrder(null)
     if (!orderNo.trim()) return setError('Please enter your order number.')
-    if (!isValidPhone(phone)) return setError('Please enter the mobile number you used when ordering.')
+    if (!mobileNumber(phone)) return setError('Please enter the mobile number you used when ordering.')
     setBusy(true)
     try {
       const found = await api.getOrder(orderNo.trim(), phone.trim())
       setOrder(found)
-      setSearched({ phone: phone.trim() })
       if (!found) setError('We couldn’t find an order with that number and mobile. Please check both and try again.')
     } catch (err) {
       setError(err)
@@ -39,7 +38,7 @@ export default function Track() {
   return (
     <div className="bg-pearl pb-20">
       <PageHeader eyebrow="Order status" title="Track your order">
-        Enter your order number (e.g. KL-24A7F3) and the mobile number you ordered with.
+        {import.meta.env.KL_SAMPLE ? 'Enter a test order number from this tab. The sample number is ready.' : 'Enter your order number and the mobile number you ordered with.'}
       </PageHeader>
       <div className="container-page max-w-4xl">
         <form onSubmit={submit} className="relative -mt-8 rounded-xl bg-white p-5 shadow-md ring-1 ring-rose-100 sm:p-6" noValidate>
@@ -50,7 +49,7 @@ export default function Track() {
                 className="input uppercase placeholder:normal-case"
                 value={orderNo}
                 onChange={(e) => setOrderNo(e.target.value)}
-                placeholder="KL-XXXXXX"
+                placeholder="KL-XXXXXXXXXXXXXXXX"
                 autoComplete="off"
                 maxLength={20}
               />
@@ -61,7 +60,7 @@ export default function Track() {
                 type="tel"
                 inputMode="tel"
                 className="input"
-                value={phone}
+                value={phone} readOnly={import.meta.env.KL_SAMPLE}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="0917 123 4567"
                 autoComplete="tel"
@@ -79,9 +78,9 @@ export default function Track() {
           )}
         </form>
 
-        {order && searched && (
+        {order && (
           <div className="mt-8">
-            <OrderDetails order={order} phone={searched.phone} onUpdated={setOrder} />
+            <OrderDetails order={order} />
           </div>
         )}
       </div>

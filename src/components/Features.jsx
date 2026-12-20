@@ -1,8 +1,8 @@
 // Product feature list (icons + short text), shared by the home page and
 // the product page. Items come from FEATURES in content/crystalBlush.js.
-import { CircleDot, Droplets, Leaf, Rabbit, Smile } from 'lucide-react'
+import { Droplets, Sun, Sparkles } from 'lucide-react'
 
-const ICONS = { change: Droplets, compact: CircleDot, cheeks: Smile, vegan: Leaf, crueltyFree: Rabbit }
+const ICONS = { change: Sparkles, moisture: Droplets, sun: Sun }
 
 export function FeatureList({ items, className = '', compact = false }) {
   return (

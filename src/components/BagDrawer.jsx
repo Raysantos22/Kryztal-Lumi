@@ -1,3 +1,4 @@
+import { REGULAR } from '../lib/pricing.js'
 import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Trash2, X } from 'lucide-react'
@@ -13,10 +14,10 @@ export function BagLine({ item, editable = true, compact = false }) {
   const { setQuantity, remove } = useBag()
   const name = item.product?.name || 'Unavailable item'
   return (
-    <li className="flex gap-4 py-4" data-testid="bag-line">
-      <div className={`shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-rose-100 ${compact ? 'h-16 w-16' : 'h-20 w-20 sm:h-24 sm:w-24'}`}>
+    <li className="flex gap-3 py-4" data-testid="bag-line">
+      <div className={`shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-rose-100 ${compact ? 'h-16 w-16' : 'h-16 w-16 sm:h-24 sm:w-24'}`}>
         {item.image ? (
-          <img src={item.image} alt="" className="h-full w-full object-contain" loading="lazy" />
+          <img src={item.image} alt="" className="h-full w-full object-cover" loading="lazy" />
         ) : (
           <ImagePlaceholder className="h-full w-full" />
         )}
@@ -38,7 +39,10 @@ export function BagLine({ item, editable = true, compact = false }) {
             )}
             {!editable && <p className="text-xs text-muted">Qty {item.quantity}</p>}
           </div>
-          <p className="shrink-0 text-sm tabular-nums">{formatMoney(item.lineTotal)}</p>
+          <p className="shrink-0 text-right text-base font-semibold text-rose-700 tabular-nums">
+            <s className="block text-xs font-normal text-muted">{formatMoney(REGULAR * item.quantity)}</s>
+            {formatMoney(item.lineTotal)}
+          </p>
         </div>
         {item.problem && (
           <p className="mt-1 text-xs font-medium text-red-700" role="alert">
@@ -73,7 +77,7 @@ export function BagLine({ item, editable = true, compact = false }) {
 export function FreeShippingNote({ subtotal }) {
   const { settings } = useStore()
   if (settings?.free_shipping_mode === 'all') {
-    return <p className="text-xs text-rose-700">Free shipping on every order</p>
+    return <p className="text-xs text-rose-700">Free shipping nationwide · Cash on delivery</p>
   }
   if (settings?.free_shipping_mode !== 'threshold') return null
   const threshold = Number(settings.free_shipping_threshold)
@@ -138,20 +142,19 @@ export default function BagDrawer() {
           </div>
         ) : (
           <>
-            <ul className="flex-1 divide-y divide-rose-100 overflow-y-auto px-5">
+            <ul className="min-h-0 shrink divide-y divide-rose-100 overflow-y-auto px-5">
               {items.map((item) => (
                 <BagLine key={item.key} item={item} />
               ))}
             </ul>
-            <div className="space-y-4 border-t border-rose-100 px-5 py-5">
+            <div className="shrink-0 space-y-4 border-t border-rose-100 px-5 py-5">
               <FreeShippingNote subtotal={subtotal} />
               <div className="flex items-baseline justify-between">
-                <span className="text-sm font-medium">Subtotal</span>
+                <span className="text-sm font-medium">Order total</span>
                 <span className="font-display text-2xl tabular-nums" data-testid="bag-subtotal">
                   {formatMoney(subtotal)}
                 </span>
               </div>
-              <p className="text-xs text-muted">Shipping is calculated at checkout from your province.</p>
               <button type="button" className="btn-solid w-full" disabled={hasProblems} onClick={() => navigate('/checkout')}>
                 Checkout
               </button>

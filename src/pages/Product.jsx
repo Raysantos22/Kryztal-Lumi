@@ -9,6 +9,7 @@ import { useSeo } from '../lib/useSeo.js'
 import { SITE_URL } from '../lib/config.js'
 import { activeVariants, availableStock, hasVariants, priceRange, productBadges, productImages } from '../lib/catalog.js'
 import { formatMoney } from '../lib/format.js'
+import { PAIR, totalFor } from '../lib/pricing.js'
 import { FEATURES, HOW_TO, LAUNCH_SLUG, SHADE } from '../content/crystalBlush.js'
 import { ErrorBox, Loading, ProductBadges, QuantityInput } from '../components/ui.jsx'
 import { FeatureList } from '../components/Features.jsx'
@@ -72,11 +73,14 @@ function useViewportPosition(ref, enabled = true) {
 
 export default function Product() {
   const { slug } = useParams()
-  const { settings } = useStore()
+  const { settings, products } = useStore()
   const { add, setOpen } = useBag()
   const { hash } = useLocation()
-  // Always re-read the product so stock is current.
-  const { data: product, loading, error, reload } = useAsync(() => api.getProduct(slug), [slug])
+  // Use the gallery and description immediately while refreshing the POS
+  // inventory. Refresh again after a stock adjustment in checkout.
+  const listed = products.find((item) => item.slug === slug)
+  const { data: detail, loading, error, reload } = useAsync(() => api.getProduct(slug), [slug, listed?.stock])
+  const product = detail?.slug === slug && !loading ? detail : listed
   const [variantId, setVariantId] = useState(null)
   const [qty, setQty] = useState(1)
   const [formOpen, setFormOpen] = useState(false)
@@ -101,6 +105,7 @@ export default function Product() {
   const badges = product ? productBadges(product, { lowStockThreshold: settings?.low_stock_threshold, variant: needsVariant ? variant : null }) : []
   const price = variant ? variant.price : product?.price
   const isLaunch = product?.slug === LAUNCH_SLUG
+  const subtotal = isLaunch ? totalFor(qty) : Number(price) * qty
 
   // Keep the quantity valid when stock or the variant changes.
   useEffect(() => {
@@ -112,7 +117,7 @@ export default function Product() {
     description: product
       ? `${product.subtitle ? `${product.subtitle}. ` : ''}${paragraphs(product.description)[0] || ''}`.slice(0, 200).trim()
       : undefined,
-    image: images[0]?.url,
+    image: isLaunch ? '/og-image.jpg' : images[0]?.url,
     type: 'product',
     jsonLd: product ? productJsonLd(product, images, settings) : null,
   })
@@ -121,8 +126,8 @@ export default function Product() {
     setFormOpen(true)
     requestAnimationFrame(() => {
       const form = document.getElementById('order-form')
-      form?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
-      if (focus) setTimeout(() => form?.querySelector('input:not([type=hidden]), select')?.focus({ preventScroll: true }), 350)
+      formRef.current?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+      if (focus) setTimeout(() => form?.querySelector('input:not([hidden]):not([type=hidden]), select')?.focus({ preventScroll: true }), 350)
     })
   }
 
@@ -130,7 +135,7 @@ export default function Product() {
   useEffect(() => {
     if (product && hash === '#order-form' && !soldOut) openForm(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [product, hash])
+  }, [product?.slug, hash, soldOut])
 
   if (loading && !product) return <Loading />
   if (error)
@@ -155,7 +160,7 @@ export default function Product() {
 
   return (
     <div className="pb-24 md:pb-20">
-      <nav className="container-page flex items-center gap-1 py-4 text-xs text-muted" aria-label="Breadcrumb">
+      <nav className="container-page hidden items-center gap-1 py-4 text-xs text-muted md:flex" aria-label="Breadcrumb">
         <Link to="/" className="hover:text-noir hover:underline">
           Home
         </Link>
@@ -169,24 +174,24 @@ export default function Product() {
         </span>
       </nav>
 
-      <div className="container-page grid gap-8 md:grid-cols-2 md:gap-10 lg:gap-16">
+      <div className="container-page grid gap-4 pt-4 md:grid-cols-2 md:gap-10 md:pt-0 lg:gap-16">
         <div className="min-w-0 md:sticky md:top-24 md:self-start">
           <Gallery key={product.id} images={images} name={product.name} />
         </div>
 
         <div className="min-w-0">
           <ProductBadges badges={badges} />
-          <h1 className="mt-3 text-4xl leading-tight text-noir md:text-5xl">{product.name}</h1>
+          <h1 className="text-4xl leading-tight text-noir md:mt-3 md:text-5xl">{product.name}</h1>
           {product.subtitle && <p className="mt-1 text-lg text-rose-700">{product.subtitle}</p>}
           {description[0] && <p className="mt-4 leading-relaxed text-ink">{description[0]}</p>}
 
-          <div className="mt-5" data-testid="product-price">
+          <div className="mt-5" data-testid="product-price" aria-live="polite" aria-atomic="true">
             {needsVariant && min !== max ? (
               <p className="font-sans text-3xl font-semibold text-rose-700 tabular-nums">
                 {formatMoney(min)} – {formatMoney(max)}
               </p>
             ) : (
-              <PriceBlock price={price} compareAt={product.compare_at_price} />
+              <PriceBlock price={subtotal} compareAt={product.compare_at_price * qty} />
             )}
           </div>
           <p className="mt-2 flex items-center gap-2 text-sm" data-testid="availability">
@@ -219,11 +224,19 @@ export default function Product() {
               </div>
             )}
             {!soldOut && (
-              <div className="flex items-center gap-4">
-                <span className="text-sm font-medium text-noir">
-                  Quantity
-                </span>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-2 min-[390px]:gap-x-4">
+                <span className="text-sm font-medium text-noir max-[349px]:sr-only">Quantity</span>
                 <QuantityInput value={qty} onChange={setQty} max={maxQty} label="Quantity" />
+                {isLaunch && maxQty >= 2 && (
+                  <button
+                    type="button"
+                    className="min-h-11 rounded-full border border-rose-200 px-2 text-sm font-medium text-rose-700 min-[390px]:px-3 hover:bg-blush-100 aria-pressed:border-rose-500 aria-pressed:bg-blush-100"
+                    aria-pressed={qty === 2}
+                    onClick={() => setQty(2)}
+                  >
+                    2 for {formatMoney(PAIR)}
+                  </button>
+                )}
               </div>
             )}
             <div className="flex flex-col gap-3 sm:flex-row">
@@ -244,7 +257,7 @@ export default function Product() {
             <ul className="space-y-2 text-sm text-ink">
               {settings?.cod_enabled && (
                 <li className="flex items-center gap-2.5">
-                  <Banknote className="h-4 w-4 text-rose-600" aria-hidden="true" /> Cash on delivery: pay when your parcel arrives
+                  <Banknote className="h-4 w-4 text-rose-600" aria-hidden="true" /> Pay in cash when your parcel arrives
                 </li>
               )}
               {settings?.gcash_enabled && (
@@ -253,20 +266,20 @@ export default function Product() {
                 </li>
               )}
               <li className="flex items-center gap-2.5">
-                <Truck className="h-4 w-4 text-rose-600" aria-hidden="true" /> Ships nationwide —{' '}
+                <Truck className="h-4 w-4 text-rose-600" aria-hidden="true" /> Free shipping nationwide ·{' '}
                 <Link to="/shipping-returns" className="underline decoration-rose-300 underline-offset-2 hover:text-noir">
-                  fees &amp; delivery times
+                  Delivery details
                 </Link>
               </li>
             </ul>
           </div>
 
           {/* The one-step order form opens here when "Order now" is pressed. */}
-          <div id="order-panel" ref={formRef}>
+          <div id="order-panel" ref={formRef} className="scroll-mt-20">
             {formOpen && !soldOut && (
-              <section className="mt-8 rounded-2xl bg-white p-5 ring-1 ring-rose-100 sm:p-6" aria-labelledby="order-panel-title">
+              <section className="mt-8 rounded-2xl bg-white p-4 ring-1 ring-rose-100 sm:p-6" aria-labelledby="order-panel-title">
                 <h2 id="order-panel-title" className="text-2xl text-noir">
-                  Your delivery details
+                  Complete your order
                 </h2>
                 <p className="mt-1 mb-5 text-sm text-muted">
                   {settings?.cod_enabled ? 'No account or card needed. You pay the courier when your order arrives.' : 'No account needed.'}
@@ -316,7 +329,7 @@ export default function Product() {
                 <ol className="list-decimal space-y-1 pl-5">
                   {HOW_TO.map((s) => (
                     <li key={s.title}>
-                      <strong className="font-medium text-noir">{s.title}:</strong> {s.text}
+                      <strong className="font-medium text-noir">{s.title}.</strong> {s.text}
                     </li>
                   ))}
                 </ol>
@@ -326,14 +339,14 @@ export default function Product() {
           {isLaunch && (
             <Section title="Shade">
               <p>
-                <strong className="font-medium text-noir">{SHADE.inCompact}:</strong> {SHADE.inCompactText}
+                <strong className="block font-medium text-noir">{SHADE.inCompact}</strong> {SHADE.inCompactText}
               </p>
               <p className="mt-2">
-                <strong className="font-medium text-noir">{SHADE.onSkin}:</strong> {SHADE.onSkinText}
+                <strong className="block font-medium text-noir">{SHADE.onSkin}</strong> {SHADE.onSkinText}
               </p>
               <p className="mt-3 font-medium text-rose-700">{SHADE.note}</p>
               <Link to="/#shade" className="mt-3 inline-block text-rose-700 underline underline-offset-4">
-                See the shade photos
+                Explore the shade
               </Link>
             </Section>
           )}
@@ -359,14 +372,13 @@ export default function Product() {
               )}
             </Section>
           )}
-          <Section title="Shipping & returns">
+          <Section title={settings?.returns_policy ? "Shipping & returns" : "Shipping & payment"}>
             <p>
-              We ship nationwide.{settings?.cod_enabled ? ' Pay in cash when your order arrives.' : ''} Fees and delivery times depend on your
-              province and are shown in the order form before you place your order.
+              Shipping is free throughout the Philippines. Pay the courier in cash when your order arrives.
             </p>
             {settings?.returns_policy && <p className="mt-3 whitespace-pre-line">{settings.returns_policy}</p>}
             <Link to="/shipping-returns" className="mt-3 inline-block text-rose-700 underline underline-offset-4">
-              Shipping fees, delivery times &amp; returns
+              Delivery details
             </Link>
           </Section>
         </div>
@@ -386,8 +398,8 @@ export default function Product() {
                 {variant ? ` · ${variant.name}` : ''}
               </p>
               <p className="text-sm text-muted tabular-nums">
-                {qty > 1 ? `${qty} × ` : ''}
-                {formatMoney(price)}
+                {qty > 1 ? `${qty} pieces · ` : ''}
+                {formatMoney(subtotal)}
               </p>
             </div>
             <button type="button" className="btn-solid min-h-11 px-6 text-sm" onClick={() => openForm()}>

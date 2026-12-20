@@ -5,32 +5,38 @@ import { SOCIAL_ICONS } from './icons.jsx'
 import { useStore } from '../lib/StoreContext.jsx'
 import { useBag } from '../lib/BagContext.jsx'
 import { useDialog } from '../lib/useDialog.js'
-import { DEMO_MODE } from '../lib/config.js'
 import { messengerLink, socialLinks } from '../lib/format.js'
 import { ErrorBox, Loading } from './ui.jsx'
 import BagDrawer from './BagDrawer.jsx'
 
+const COPYRIGHT_YEAR = new Date().getFullYear()
 const NAV_MAIN = [
   { to: '/shop', label: 'Shop' },
   { to: '/about', label: 'About' },
   { to: '/faq', label: 'FAQ' },
   { to: '/contact', label: 'Contact' },
 ]
-const NAV_EXTRA = [{ to: '/track', label: 'Track order' }, { to: '/shipping-returns', label: 'Shipping & Returns' }]
+const NAV_EXTRA = [{ to: '/track', label: 'Track order' }, { to: '/shipping-returns', label: 'Shipping & payment' }]
 
 // One-product shop: "Shop" becomes a direct link to that product.
 function useNav() {
-  const { products } = useStore()
+  const { products, settings } = useStore()
   const only = products.length === 1 ? products[0] : null
-  const main = NAV_MAIN.map((n) => (n.to === '/shop' && only ? { to: `/product/${only.slug}`, label: only.name } : n))
+  const main = NAV_MAIN.filter((n) => n.to !== '/contact' || hasContact(settings)).map((n) => (n.to === '/shop' && only ? { to: `/product/${only.slug}`, label: only.name } : n))
   return { main, all: [{ to: '/', label: 'Home', end: true }, ...main, ...NAV_EXTRA] }
 }
 
+function hasContact(settings) {
+  return Boolean(settings?.contact_email || settings?.contact_phone || settings?.messenger_id ||
+    settings?.whatsapp || settings?.viber || socialLinks(settings).length)
+}
+
 export function DemoBanner() {
-  if (!DEMO_MODE) return null
+  const { settings } = useStore()
+  if (!settings?.preview) return null
   return (
     <div className="bg-stone-800 px-4 py-1.5 text-center text-[0.7rem] text-white/90">
-      Demo mode — orders are stored only in this browser. Connect Supabase to go live.
+      Preview only · Test orders stay local and will not ship.
     </div>
   )
 }
@@ -116,7 +122,7 @@ function MobileNav({ open, onClose, nav, settings }) {
         </nav>
         <ul className="space-y-2 border-t border-rose-100 bg-blush-50 px-5 py-4 text-sm text-ink">
           <li className="flex items-center gap-2.5">
-            <Truck className="h-4 w-4 text-rose-600" aria-hidden="true" /> Nationwide shipping
+            <Truck className="h-4 w-4 text-rose-600" aria-hidden="true" /> Free shipping nationwide
           </li>
           {settings?.cod_enabled && (
             <li className="flex items-center gap-2.5">
@@ -132,11 +138,7 @@ function MobileNav({ open, onClose, nav, settings }) {
 function Header({ settings }) {
   const nav = useNav()
   const [open, setOpen] = useState(false)
-  const location = useLocation()
   const menuButton = useRef(null)
-  useEffect(() => {
-    setOpen(false)
-  }, [location.pathname])
 
   const linkClass = ({ isActive }) =>
     `relative py-1 text-[0.95rem] transition hover:text-rose-600 ${
@@ -232,10 +234,10 @@ function Footer({ settings }) {
             {[
               only ? [`/product/${only.slug}`, only.name] : ['/shop', 'All products'],
               ['/track', 'Track your order'],
-              ['/shipping-returns', 'Shipping & Returns'],
+              ['/shipping-returns', 'Shipping & payment'],
               ['/faq', 'FAQ'],
               ['/about', 'About'],
-              ['/contact', 'Contact'],
+              ...(hasContact(settings) ? [['/contact', 'Contact']] : []),
             ].map(([to, label]) => (
               <li key={to}>
                 <Link to={to} className="transition hover:text-rose-700 hover:underline">
@@ -249,7 +251,7 @@ function Footer({ settings }) {
           <h2 className="tracked-caps mb-4 font-sans text-xs text-rose-700">How we deliver</h2>
           <ul className="space-y-2.5 text-sm">
             <li className="flex items-center gap-2.5">
-              <Truck className="h-4 w-4 text-rose-600" aria-hidden="true" /> Nationwide shipping
+              <Truck className="h-4 w-4 text-rose-600" aria-hidden="true" /> Free shipping nationwide
             </li>
             {settings?.cod_enabled && (
               <li className="flex items-center gap-2.5">
@@ -265,10 +267,7 @@ function Footer({ settings }) {
         </div>
       </div>
       <div className="border-t border-rose-200/70 py-5 text-center text-xs text-muted">
-        © {new Date().getFullYear()} {settings?.store_name || 'Kryztal Lumi'} ·{' '}
-        <Link to="/admin" className="hover:text-noir hover:underline">
-          Owner login
-        </Link>
+        © {COPYRIGHT_YEAR} {settings?.store_name || 'Kryztal Lumi'}
       </div>
     </footer>
   )
@@ -276,7 +275,7 @@ function Footer({ settings }) {
 
 // Meta retired the embedded Messenger Chat Plugin in 2024, so the widget is
 // a floating button that opens the Page's conversation via m.me. Hidden
-// until a Messenger username is set in Admin → Settings.
+// until a Messenger username is configured.
 export function MessengerButton({ settings, raised = false }) {
   const href = messengerLink(settings)
   if (!href) return null
@@ -294,11 +293,33 @@ export function MessengerButton({ settings, raised = false }) {
   )
 }
 
+function ShopLoading({ pathname }) {
+  const productPage = pathname.startsWith('/product/')
+  if (!productPage && pathname !== '/') return <Loading label="Loading the shop…" />
+  return (
+    <div role="status" className={productPage ? 'bg-ivory' : 'bg-blush-100'}>
+      <span className="sr-only">Loading the shop…</span>
+      <div className="container-page grid items-center gap-6 py-4 motion-safe:animate-pulse md:grid-cols-2 md:gap-10 md:py-12" aria-hidden="true">
+        <div className={`aspect-square w-full rounded-3xl bg-white/80 ${productPage ? '' : 'md:order-last'}`} />
+        <div className="space-y-5">
+          <div className="h-3 w-1/3 rounded-full bg-rose-200/70" />
+          <div className="h-12 w-3/4 rounded-xl bg-rose-200/70" />
+          <div className="h-4 w-full rounded-full bg-rose-100" />
+          <div className="h-4 w-4/5 rounded-full bg-rose-100" />
+          <div className="h-12 w-44 rounded-full bg-rose-200/70" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function Layout() {
   const { settings, error, loading, reload } = useStore()
   const { pathname } = useLocation()
+  // A completed order and its tracking do not depend on a fresh inventory response.
+  const orderPage = pathname.startsWith('/order/') || pathname === '/track'
   useEffect(() => {
-    window.scrollTo(0, 0)
+    window.scrollTo({top:0,left:0,behavior:'instant'})
   }, [pathname])
 
   return (
@@ -308,10 +329,10 @@ export default function Layout() {
       </a>
       <DemoBanner />
       <AnnouncementBar settings={settings} />
-      <Header settings={settings} />
+      <Header key={pathname} settings={settings} />
       <main id="main" className="flex-1">
-        {loading ? (
-          <Loading label="Loading the shop…" />
+        {orderPage ? <Outlet /> : loading ? (
+          <ShopLoading pathname={pathname} />
         ) : error ? (
           <div className="container-page py-16">
             <ErrorBox error={error} onRetry={reload} />
