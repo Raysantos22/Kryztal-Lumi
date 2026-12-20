@@ -108,6 +108,19 @@ export class Checkout {
     if (existing) {
       if (existing.fingerprint !== fingerprint)
         throw new CheckoutError(409, 'The details for this order changed. Check order ' + ref + ' before ordering again.', 'pending')
+      // Resume an interrupted submission only if Supabase has not yet
+      // claimed it for the first external write. Never dispatch on tracking.
+      if (!existing.id && existing.destination && !existing.dispatchAt && this.storage.saveOrders &&
+          typeof this.pos.dispatchSaved === 'function') {
+        try {
+          const result=await this.pos.dispatchSaved(ref)
+          if (!result.id || result.cod!==total || !Number.isInteger(result.status) || [6,7].includes(result.status)) unclear()
+          const {destination:_dest,verification:_check,...base}=existing
+          const confirmed={...base,id:result.id,status:result.status}
+          await this.storage.put(receiptKey,confirmed)
+          return receipt(confirmed)
+        } catch { unclear() }
+      }
       const confirmed=existing.id ? existing : await this.#reconcile(existing,customer.phone)
       if (!confirmed) unclear()
       return receipt(confirmed)
@@ -123,11 +136,12 @@ export class Checkout {
     }
     if (!Number.isSafeInteger(catalog.stock) || catalog.stock < qty)
       throw new CheckoutError(409, 'Stock changed. Please review the quantity before ordering.', 'out_of_stock')
-    // Only store the reference, non-reversible request fingerprint and receipt data.
+    // The shop stores delivery details in Supabase before POS dispatch.
+    // Keep customer fields out of the receipt itself.
     // Remain pending if a POST times out after POS might have received it.
     const entry = {ref, fingerprint, qty, total, when:new Date().toISOString(), scale:catalog.scale, preview:this.preview}
     const verification=await digest(JSON.stringify([ref,customer.phone]))
-    await this.storage.put(receiptKey, {...entry,verification})
+    await this.storage.put(receiptKey, {...entry,verification},customer)
     try {
       const result = await this.pos.create({ref,qty,total,customer,catalog})
       if (!result.id || result.cod !== total || !Number.isInteger(result.status) || [6,7].includes(result.status)) unclear()

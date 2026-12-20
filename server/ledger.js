@@ -2,9 +2,10 @@ import { CheckoutError, digest } from '../worker/checkout.js'
 
 // All writes commit independently. No open transaction around a network call to POS.
 export class Ledger {
-  constructor(db, shop) {
+  constructor(db, shop, {saveOrders=false}={}) {
     this.db = db
     this.shop = shop
+    this.saveOrders = saveOrders
   }
 
   async allow(ip) {
@@ -48,8 +49,17 @@ export class Ledger {
     return rows[0]?.entry
   }
 
-  async put(key,entry) {
+  async put(key,entry,customer) {
     if (key !== 'order:'+entry.ref || !entry.fingerprint) throw Error('Invalid receipt')
+    if (this.saveOrders && !entry.id) {
+      if (!customer || !this.owner || entry.preview !== false) throw Error('Missing confirmed order details')
+      const {rows}=await this.db.query(
+        'SELECT lumi_checkout.save_magic_order($1,$2,$3,$4) AS saved',
+        [this.shop,this.owner,JSON.stringify(entry),JSON.stringify(customer)])
+      if (rows[0]?.saved !== true)
+        throw new CheckoutError(409,'Please check order '+entry.ref+' before ordering again.','pending')
+      return
+    }
     const params = [this.shop,key,JSON.stringify(entry)]
     const result = entry.id
       ? await this.db.query(`

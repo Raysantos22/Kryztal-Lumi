@@ -18,9 +18,9 @@ test('matches only the intended shop, warehouse and specific priced item',()=>{
 })
 test('only production with a shop credential and verified item may use POS',()=>{
   const url=new URL('https://kryztallumi.store')
-  const env={MODE:'live', PANCAKE_API_KEY:'fake-test-value'}
+  const env={MODE:'live', LUMI_POS_TOKEN:'a'.repeat(64),LUMI_POS_URL:'https://example.supabase.co/functions/v1/lumi-pos'}
   assert.equal(checkoutMode(url,env,ids),'live')
-  for(const changes of [{MODE:'simulation'},{MODE:'closed'},{PANCAKE_API_KEY:''},{PANCAKE_API_KEY:'pos_user_example'}]){
+  for(const changes of [{MODE:'simulation'},{MODE:'closed'},{LUMI_POS_TOKEN:''},{LUMI_POS_TOKEN:'bad'},{LUMI_POS_URL:''}]){
     assert.equal(checkoutMode(url,{...env,...changes},ids),'closed')
   }
   for(const changes of [{shop:'999'},{warehouse:''},{variation:''}]){

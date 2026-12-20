@@ -419,6 +419,10 @@ enabled = true
 [functions.create-order]
 verify_jwt = false
 
+# Only the Vercel server has the private bearer token checked by handler.js.
+[functions.lumi-pos]
+verify_jwt = false
+
 [functions.send-order-update]
 verify_jwt = false
 
