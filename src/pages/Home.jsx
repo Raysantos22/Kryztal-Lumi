@@ -68,7 +68,6 @@ function Hero({ product, gloss, settings, price, soldOut }) {
           <DeliveryNotes settings={settings} className="mt-5" />
           {gloss && (
             <a href="#gloss" className="mt-6 inline-flex items-center gap-3 border-t border-rose-200 pt-4 font-medium text-rose-700 underline-offset-4 hover:underline">
-              <img src={gloss.images[0].url} alt="" className="h-12 w-9 rounded-lg object-contain" />
               <span>Meet {gloss.name}<span className="block text-sm font-normal text-ink">{formatMoney(gloss.price)} + {formatMoney(SHIPPING)} shipping for one</span></span>
               <ArrowRight size={16} aria-hidden="true" />
             </a>

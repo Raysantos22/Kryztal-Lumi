@@ -1,5 +1,4 @@
-// Product photo gallery: swipeable strip (scroll-snap) with arrow buttons,
-// thumbnails, and a zoom dialog (keyboard: ←/→ to browse, Esc to close).
+// Swipeable photos, view selectors and a zoom dialog (←/→ to browse, Esc to close).
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, X, ZoomIn } from 'lucide-react'
@@ -158,37 +157,15 @@ export default function Gallery({ images, name }) {
             )
           })}
         </div>
-        <span className="pointer-events-none absolute top-3 right-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-noir shadow-sm ring-1 ring-rose-100" aria-hidden="true">
-          <ZoomIn className="h-4 w-4" />
+        <span className="pointer-events-none absolute top-4 right-4 text-rose-900/75" aria-hidden="true">
+          <ZoomIn className="size-5" strokeWidth={1.5} />
         </span>
-        {images.length > 1 && (
-          <>
-            <button
-              type="button"
-              onClick={() => scrollTo(Math.max(0, active - 1))}
-              disabled={active === 0}
-              className="absolute top-1/2 left-2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-noir shadow-sm ring-1 ring-rose-100 transition hover:bg-white disabled:opacity-0 md:inline-flex"
-              aria-label="Previous photo"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTo(Math.min(images.length - 1, active + 1))}
-              disabled={active === images.length - 1}
-              className="absolute top-1/2 right-2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-noir shadow-sm ring-1 ring-rose-100 transition hover:bg-white disabled:opacity-0 md:inline-flex"
-              aria-label="Next photo"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-          </>
-        )}
       </div>
 
       {images.length > 1 && (
         <div
           ref={thumbs}
-          className="no-scrollbar mx-auto mt-3 flex max-w-sm justify-center-safe gap-3 overflow-x-auto p-1 sm:gap-4"
+          className="no-scrollbar mt-2 flex justify-center-safe gap-5 overflow-x-auto p-1"
           role="group"
           aria-label="Choose a photo"
         >
@@ -199,19 +176,19 @@ export default function Gallery({ images, name }) {
                 key={image.id || i}
                 type="button"
                 onClick={() => scrollTo(i)}
-                className={`group min-w-14 max-w-20 flex-1 text-xs font-medium ${i === active ? 'text-rose-800' : 'text-muted'}`}
+                className={`inline-flex shrink-0 items-center justify-center gap-2.5 border-b-2 px-2 py-2 text-sm transition-colors ${
+                  i === active ? 'border-rose-500 text-rose-800' : 'border-transparent text-muted hover:border-rose-200 hover:text-rose-700'
+                }`}
                 aria-label={`Show photo ${i + 1}${label ? ': ' + label : ''}`}
                 aria-current={i === active ? 'true' : undefined}
               >
                 <img
-                  {...imgProps(image, '80px')}
+                  {...imgProps(image, '40px')}
                   alt=""
-                  className={`aspect-square h-auto w-full rounded-lg bg-white ring-offset-2 ring-offset-ivory transition ${photoFit(image.url)} ${
-                    i === active ? 'ring-2 ring-rose-500' : 'ring-1 ring-rose-100 group-hover:ring-rose-300'
-                  }`}
+                  className={`size-10 rounded-md ${photoFit(image.url)}`}
                   loading="lazy"
                 />
-                {label && <span className="mt-2 block">{label}</span>}
+                {label}
               </button>
             )
           })}

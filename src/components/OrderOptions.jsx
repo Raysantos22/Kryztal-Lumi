@@ -64,7 +64,9 @@ export default function OrderOptions({product, prices, onChange, compact = false
       </button>
     })}
     <button type="button" className={'col-span-2 flex items-center gap-3 ' + option} aria-pressed={hasDuo} disabled={!duoAvailable} onClick={()=>onChange(duo)}>
-      <span className="hidden min-[420px]:inline-flex md:max-lg:hidden"><DuoPhotos /></span>
+      {product.kind !== 'blush' && (
+        <span className="hidden min-[420px]:inline-flex md:max-lg:hidden"><DuoPhotos /></span>
+      )}
       <span className="min-w-0 flex-1">
         <span className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-1 font-semibold text-noir">
