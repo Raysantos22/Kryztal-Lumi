@@ -5,6 +5,7 @@ import { useStore } from '../lib/StoreContext.jsx'
 import { useSeo } from '../lib/useSeo.js'
 import { messengerLink, socialLinks, telLink, viberLink, whatsappLink } from '../lib/format.js'
 import { img } from '../content/assets.js'
+import { ShippingInfo } from '../components/StorefrontFooter.jsx'
 import { Eyebrow, PageHeader } from '../components/ui.jsx'
 import { SOCIAL_ICONS, Sparkle } from '../components/icons.jsx'
 
@@ -15,7 +16,7 @@ function Prose({ children }) {
 export function About() {
   const { settings, products } = useStore()
   const only = products.length === 1 ? products[0] : null
-  useSeo({ title: 'About', description: 'Discover Magic Blush lip balm and Magic Lip Gloss by Kryztal Lumi.' })
+  useSeo({ title: 'About', description: 'Discover Magic Blush and Magic Lip Gloss by Kryztal Lumi.' })
   return (
     <div className="pb-20">
       <PageHeader eyebrow="Our story" title="About Kryztal Lumi">
@@ -27,13 +28,13 @@ export function About() {
         </div>
         <div>
           <Eyebrow>Kryztal · Lumi</Eyebrow>
-          <h2 className="mt-3 font-display text-4xl text-noir">A balm that turns rosy pink</h2>
+          <h2 className="mt-3 font-display text-4xl text-noir">A rosy tint for your cheeks</h2>
           <div className="mt-5">
             <Prose>{settings?.about}</Prose>
           </div>
           <ul className="mt-8 grid gap-4 sm:grid-cols-3">
             {[
-              ['One compact', 'A lip balm with a soft, glossy finish.'],
+              ['One compact', 'A cheek blush with a soft, dewy finish.'],
               ['Easy to order', 'Order online without an account and pay on delivery.'],
               ['Nationwide delivery', 'We ship throughout the Philippines.'],
             ].map(([t, b]) => (
@@ -88,7 +89,7 @@ export function Faq() {
           </div>
         )}
         <p className="mt-10 text-center text-muted">
-          Check an existing order on the <Link to="/track" className="text-rose-700 underline underline-offset-2">Track order</Link> page.
+          Have a tracking number? <Link to="/shipping-returns" className="text-rose-700 underline underline-offset-2">Find your courier</Link>.
         </p>
       </div>
     </div>
@@ -100,26 +101,25 @@ export function ShippingReturns() {
   useSeo({ title: 'Shipping & payment', description: 'Shipping rates and cash on delivery in the Philippines.' })
 
   return (
-    <div className="pb-20">
-      <PageHeader eyebrow="Delivery" title="Shipping & payment" />
-      <div className="container-page max-w-3xl space-y-10 py-12">
+    <div className="bg-white">
+      <div className="mx-auto max-w-3xl space-y-8 px-6 py-12 sm:py-16">
+        <ShippingInfo heading="h1" />
         <section>
-          <h2 className="font-display text-3xl text-noir">Shipping rates</h2>
+          <h2 className="border-t border-rose-100 pt-6 font-sans text-xl text-noir">Shipping rates</h2>
           <p className="mt-3 leading-relaxed text-ink">{settings?.shipping_policy}</p>
         </section>
         {settings?.cod_enabled && (
           <section>
-            <h2 className="font-display text-3xl text-noir">Cash on delivery</h2>
+            <h2 className="border-t border-rose-100 pt-6 font-sans text-xl text-noir">Cash on delivery</h2>
             <p className="mt-3 leading-relaxed text-ink">Pay the courier in cash when your parcel arrives. You can review the full amount at checkout.</p>
           </section>
         )}
         {settings?.returns_policy && (
           <section>
-            <h2 className="font-display text-3xl text-noir">Returns &amp; exchanges</h2>
+            <h2 className="border-t border-rose-100 pt-6 font-sans text-xl text-noir">Returns &amp; exchanges</h2>
             <div className="mt-4"><Prose>{settings.returns_policy}</Prose></div>
           </section>
         )}
-        <Link to="/track" className="btn-outline">Track your order</Link>
       </div>
     </div>
   )
@@ -146,7 +146,7 @@ export function Contact() {
             <Sparkle className="mx-auto h-8 w-8 text-rose-500" />
             <p className="mt-4 text-noir">Questions about our products? <Link to="/faq" className="underline">Read our FAQs</Link>.</p>
             <p className="mt-2 text-sm text-muted">
-              Already ordered? You can check your order any time on the <Link to="/track" className="underline">Track order</Link> page.
+              Have a tracking number? <Link to="/shipping-returns" className="underline">Find your courier</Link>.
             </p>
           </div>
         ) : (

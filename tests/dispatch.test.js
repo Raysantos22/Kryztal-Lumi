@@ -80,7 +80,7 @@ test('invalid baskets and unrepresentable POS amounts never consume the claim',a
   const ref='KL-1234567890ABCDEF'
   let claims=0
   const client=bridge(pos,async()=>{claims++;return null})
-  for (const counts of [[],[0,0],[-1,1],[1,3],[1,0.5],['1',1]]) {
+  for (const counts of [[],[0,0],[-1,1],[1,4],[4,1],[1,0.5],['1',1]]) {
     await assert.rejects(client.dispatchSaved(ref,...counts))
   }
   const catalog=await pos.catalog()
@@ -105,9 +105,11 @@ test('dispatch rejects a claimed basket differing from the preflight quantities 
   assert.equal(calls,0)
 })
 
-for (const [blush,gloss,total,shipping] of [
+for (const [blush,gloss,total,shipping,blushUnit=419] of [
   [1,0,419,0], [2,0,838,0], [0,1,369,80], [0,2,578,0],
   [1,1,619,0], [1,2,908,0], [2,1,1038,0], [2,2,1238,0],
+  [3,0,1257,0], [0,3,867,0], [1,3,1197,0,330], [2,3,1527,0,330],
+  [3,1,1457,0], [3,2,1657,0], [3,3,1857,0],
 ]) {
   test('Supabase saves the ₱'+total+' order before dispatch and retries do not reserve stock twice', async()=>{
     const body=order(blush,gloss)
@@ -135,9 +137,9 @@ for (const [blush,gloss,total,shipping] of [
       customer_name:customer.name, customer_phone:customer.phone, status:'new', payment_method:'cod',
       total, subtotal:total-shipping, shipping_fee:shipping, stock_reserved:false, event:'new',
     }
-    const glossTotal=total-shipping-blush*419
+    const glossTotal=total-shipping-blush*blushUnit
     assert.deepEqual(saved,[
-      blush && {...common,product_slug:'magic-blush',quantity:blush,line_total:blush*419,unit_cents:41900},
+      blush && {...common,product_slug:'magic-blush',quantity:blush,line_total:blush*blushUnit,unit_cents:blushUnit*100},
       gloss && {...common,product_slug:'magic-lip-gloss',quantity:gloss,line_total:glossTotal,unit_cents:glossTotal*100/gloss},
     ].filter(Boolean))
     assert.deepEqual(first,{

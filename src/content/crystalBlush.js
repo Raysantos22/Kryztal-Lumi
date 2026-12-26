@@ -1,10 +1,12 @@
 // Keep the original module path for the storefront's catalog helpers.
 export const LAUNCH_SLUG = 'magic-blush'
+export const BLUSH_SPF = 'SPF 30'
+export const BLUSH_SHADE = 'Yellow to pink'
 
 export const HERO = {
-  eyebrow: 'Magic Blush Lip Balm',
-  title: ['A little color.', 'A little Lumi.'],
-  text: 'Meet Magic Blush, a clear lip balm that turns rosy pink on your lips.',
+  eyebrow: BLUSH_SHADE,
+  title: ['Magic', 'Blush'],
+  text: 'Pale yellow in the compact, rosy pink on your cheeks.',
   primary: 'Shop Magic Blush',
   secondary: 'Explore the shade',
 }
@@ -12,29 +14,29 @@ export const HERO = {
 export const MEET = {
   title: 'Meet Magic Blush',
   paragraphs: [
-    'The balm looks pale yellow in the compact. Swipe it onto your lips and it goes on clear, then develops into a soft pink.',
-    'Your lips’ natural pH helps shape the shade. The finish stays glossy.',
+    'Lightly tap the blush onto your cheeks with a clean fingertip.',
+    'The color turns rosy pink as the blush reacts to your skin’s natural pH.',
   ],
 }
 
 export const SHADE = {
   inCompact: 'In the compact',
-  inCompactText: 'A pale yellow balm in a clear round case.',
-  onSkin: 'On your lips',
-  onSkinText: 'Clear at first, then a glossy rosy pink.',
+  inCompactText: 'Pale yellow in a clear round case.',
+  onSkin: 'On your cheeks',
+  onSkinText: 'The blush turns rosy pink as it reacts to your skin’s pH.',
   note: 'The shade can vary from person to person.',
 }
 
 export const FEATURES = [
-  { icon: 'change', title: 'Color-changing formula', text: 'The clear balm turns rosy pink on your lips.' },
-  { icon: 'moisture', title: 'Deep moisture', text: 'Helps keep lips soft and hydrated.' },
-  { icon: 'sun', title: 'SPF 15', text: 'Sun protection for your lips.' },
+  { icon: 'change', title: BLUSH_SHADE, text: 'The shade adapts to your skin’s natural pH.' },
+  { icon: 'moisture', title: 'Dewy finish', text: 'Jojoba oil and beeswax help seal in moisture.' },
+  { icon: 'sun', title: BLUSH_SPF, text: 'Sun protection for your cheeks.' },
 ]
 
 export const HOW_TO = [
-  { title: 'Tap', text: 'Use a clean fingertip to pick up a little balm.' },
-  { title: 'Apply', text: 'Smooth it evenly over your lips.' },
-  { title: 'Let the shade develop', text: 'Watch the clear balm turn rosy pink.' },
+  { title: 'Tap', text: 'Use a clean fingertip to lightly tap blush onto the apples of your cheeks.' },
+  { title: 'Blend', text: 'Keep tapping upward along your cheekbones.' },
+  { title: 'Let the color develop', text: 'Give the rosy pink tint a moment to appear.' },
 ]
 
 export const CLOSING = {

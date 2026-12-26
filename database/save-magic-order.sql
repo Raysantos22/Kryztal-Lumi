@@ -4,7 +4,7 @@
 BEGIN;
 
 -- Both the save and the dispatch gate require an exact match to one of the
--- eight possible baskets. Compare JSON numbers directly, without coercing
+-- fifteen possible baskets. Compare JSON numbers directly, without coercing
 -- strings, truncating fractions or casting untrusted receipt fields.
 CREATE OR REPLACE FUNCTION lumi_checkout.magic_order_prices(p_entry jsonb)
 RETURNS TABLE (
@@ -13,16 +13,25 @@ RETURNS TABLE (
 )
 LANGUAGE sql IMMUTABLE STRICT SET search_path = pg_catalog
 AS $prices$
-  WITH basket AS (
-    SELECT b.n AS blush, g.n AS gloss, b.n + g.n AS qty,
-           419 * b.n AS blush_total,
-           289 * g.n - 89 * least(b.n, g.n) AS gloss_total,
-           CASE WHEN b.n = 0 AND g.n = 1 THEN 80 ELSE 0 END AS shipping_fee
-      FROM generate_series(0, 2) AS b(n)
-      CROSS JOIN generate_series(0, 2) AS g(n)
+  WITH quantities AS (
+    SELECT b.n AS blush, g.n AS gloss, 89 * least(b.n, g.n) AS discount
+      FROM generate_series(0, 3) AS b(n)
+      CROSS JOIN generate_series(0, 3) AS g(n)
      WHERE b.n + g.n > 0
        AND p_entry->'blush' = to_jsonb(b.n)
        AND p_entry->'gloss' = to_jsonb(g.n)
+  ), allocation AS (
+    -- Match the POS: move the discount to blush only when three glosses
+    -- cannot share it evenly in cents. Both unit prices must stay exact.
+    SELECT *, CASE WHEN (discount * 100) % nullif(gloss, 0) <> 0
+                   THEN discount ELSE 0 END AS blush_discount
+      FROM quantities
+  ), basket AS (
+    SELECT blush, gloss, blush + gloss AS qty,
+           419 * blush - blush_discount AS blush_total,
+           289 * gloss - (discount - blush_discount) AS gloss_total,
+           CASE WHEN blush = 0 AND gloss = 1 THEN 80 ELSE 0 END AS shipping_fee
+      FROM allocation
   )
   SELECT b.blush, b.gloss, b.qty, b.blush_total, b.gloss_total,
          b.blush_total + b.gloss_total, b.shipping_fee,
@@ -117,8 +126,7 @@ BEGIN
     v_prices.subtotal, v_prices.shipping_fee, v_prices.total, 'PHP', (p_entry->>'when')::timestamptz
   ) RETURNING id INTO v_order_id;
 
-  -- Pancake handles stock. Assign the pair discount to gloss and average
-  -- its net price across the line (one paired and one regular = 244.50).
+  -- Pancake handles stock. Use the same exact unit prices as the POS.
   INSERT INTO public.order_items (
     order_id, product_name, product_slug, unit_price, quantity, line_total, stock_reserved, position
   )

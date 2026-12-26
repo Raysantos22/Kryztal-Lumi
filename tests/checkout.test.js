@@ -101,11 +101,26 @@ test('Only catalog data, validated locations and server prices reach the POS', a
   })
 })
 
+test('Three of each product uses three Duo discounts and requires all six units in stock', async () => {
+  const { service, pos, calls, entries } = setup(3)
+  const input = order({ blush: 3, gloss: 3 })
+  pos.glossStock = 2
+  await assert.rejects(service.submit(input), expectedError(409, 'out_of_stock'))
+  assert.equal(entries.size, 0)
+  assert.equal(calls.length, 0)
+  pos.glossStock = 3
+  const receipt = await service.submit(input)
+  assert.equal(receipt.quantity, 6)
+  assert.equal(receipt.total, 1857)
+  assert.equal(receipt.shipping, 0)
+  assert.deepEqual([pos.stock, pos.glossStock], [0, 0])
+})
+
 test('Invalid payment, quantity, mobile, product, address, or request key is rejected before checkout', async () => {
   const { service, calls, entries } = setup()
   for (const fields of [
-    ...[0, 3, -1, 1.5, '2', true, null].map(blush => ({ blush })),
-    ...[3, -1, 1.5, "2", true, null].map(gloss => ({ gloss })),
+    ...[0, 4, -1, 1.5, '2', true, null].map(blush => ({ blush })),
+    ...[4, -1, 1.5, "2", true, null].map(gloss => ({ gloss })),
     ...['', '021234567', '09123', '09000000000x', '+1 555 555 5555', 9000000000].map(value => ({ customer: { phone: value } })),
     { method: 'gcash' }, { method: null }, { product: 'crystal-blush' },
     { key: 'not-a-valid-key' }, { key: [crypto.randomUUID()] }, { website: 'bot-filled' },

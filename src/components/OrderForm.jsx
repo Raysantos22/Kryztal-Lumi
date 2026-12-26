@@ -12,12 +12,16 @@ import { mobileNumber } from '../lib/pricing.js'
 import { rememberOrder } from '../lib/orderMemory.js'
 import { ErrorBox, Field, Spinner } from './ui.jsx'
 
-export function PriceBlock({price, compareAt, className = ''}) {
+export function PriceBlock({price, compareAt, savingsNote, className = ''}) {
   const save = compareAt ? compareAt - price : 0
   return <div className={'flex flex-wrap items-baseline gap-x-3 gap-y-2 ' + className}>
     {save > 0 && <s className="text-lg text-stone-500 decoration-2">{formatMoney(compareAt)}</s>}
     <span className="text-3xl font-semibold text-rose-700 tabular-nums">{formatMoney(price)}</span>
-    {save > 0 && <span className="self-center rounded-full bg-[#e4f5d6] px-3 py-1.5 text-xs font-medium text-[#2b592b]">Save {formatMoney(save)}</span>}
+    {save > 0 && (
+      <span className="self-center rounded-full bg-[#e4f5d6] px-3 py-1.5 text-xs font-medium text-[#2b592b]">
+        Save {formatMoney(save)}{savingsNote && ` ${savingsNote}`}
+      </span>
+    )}
   </div>
 }
 export function BenefitList({items, className = ''}) {
@@ -72,7 +76,7 @@ export default function OrderForm({product,prices,onChoice,items,onConfirmed}) {
     if (lock.current) return
     if (error?.hint==='pending') {
       const ref=error.message?.match(/KL-[A-F0-9]{16}/)?.[0]
-      navigate(ref ? '/track?order='+ref : '/track')
+      navigate('/track?order=' + (ref || ''))
       return
     }
     if (unavailable) return

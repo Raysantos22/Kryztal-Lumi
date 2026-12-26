@@ -5,7 +5,7 @@ import { Simulation } from '../../../worker/simulation.js'
 // This module is only used by the design preview. Never send data over the network.
 export function createSampleApi() {
   const areas = new Simulation()
-  const items = stockedProducts({stock:200,glossStock:200})
+  const items = stockedProducts({stock:200,glossStock:200,preview:true})
   return {
     async getSettings(){return {...settings,preview:true}},
     async listProducts(){return items},

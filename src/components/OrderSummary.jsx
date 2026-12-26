@@ -9,10 +9,11 @@ export function ProductPhoto({product, className = 'size-12'}) {
 
 export default function OrderSummary({prices, bag = false}) {
   if (!prices) return null
+  const pairs = Math.min(prices.blush, prices.gloss)
   return <div className="space-y-2 text-sm tabular-nums" aria-live="polite">
     {prices.discount > 0 && (
       <div className="flex justify-between gap-2 font-medium text-rose-700">
-        <span>Duo discount{prices.blush === 2 && prices.gloss === 2 ? ' × 2' : ''}</span>
+        <span>Duo discount{pairs > 1 && ` × ${pairs}`}</span>
         <span>−{formatMoney(prices.discount)}</span>
       </div>
     )}

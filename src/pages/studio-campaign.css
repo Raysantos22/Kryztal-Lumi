@@ -1,0 +1,458 @@
+.lumi-campaign, .studio-campaign {
+  height: max(120vw, 100dvh - var(--header-height, 6rem));
+  background: #fce5ee;
+}
+
+.studio-campaign {
+  position: relative;
+  overflow: hidden;
+  color: white;
+  container-type: size;
+}
+
+.studio-campaign[aria-roledescription] { touch-action: pan-y pinch-zoom; }
+
+.studio-slide {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  transition: opacity 450ms ease;
+}
+
+.studio-slide[inert] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-slide[inert] { display: none; }
+}
+
+.studio-blush {
+  display: grid;
+  align-items: end;
+}
+
+.studio-portrait {
+  --crop-y: 29%;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+
+.studio-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 45% var(--crop-y);
+}
+
+/* Keep the complete printed offer inside the frame at any aspect ratio. */
+.studio-holiday {
+  --shop-height: 2.5rem;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: var(--shop-height);
+  background: radial-gradient(ellipse, #8d0d1c, #420009 76%, #310006);
+  color: #fff2da;
+}
+
+/* Fit the picture box to the artwork so the logo follows it through letterboxing. */
+.studio-holiday picture {
+  --ratio: calc(1024 / 1536);
+  --logo-x: calc(174 / 1024 * 100%);
+  --logo-y: calc(114 / 1536 * 100%);
+  --logo-width: calc(190 / 1024 * 100%);
+  --cranberry: linear-gradient(116deg, #340101, #400104 43%, #530009 78%, #61010d);
+  position: relative;
+  width: min(100%, (100cqh - var(--shop-height)) * var(--ratio));
+}
+
+.studio-holiday img {
+  width: 100%;
+  height: auto;
+}
+
+/* Hide the printed mark and use the header wordmark with its star and i together. */
+.studio-holiday picture::before,
+.studio-holiday picture::after {
+  content: "";
+  position: absolute;
+  left: var(--logo-x);
+  top: var(--logo-y);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.studio-holiday picture::before {
+  width: calc(var(--logo-width) * 1.28);
+  aspect-ratio: 5 / 3;
+  background: var(--cranberry);
+  mask-image: linear-gradient(to right, transparent, black 9% 91%, transparent),
+              linear-gradient(transparent, black 13% 87%, transparent);
+  mask-composite: intersect;
+}
+
+.studio-holiday picture::after {
+  width: var(--logo-width);
+  aspect-ratio: 480 / 246;
+  background: linear-gradient(#ffe5c2, #fbd5af);
+  mask: url("/images/logo-sm.webp") center / contain no-repeat;
+}
+
+.studio-holiday span {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: var(--shop-height);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.studio-holiday:focus-visible { outline: 3px solid #ffdfb3; outline-offset: -4px; }
+.studio-holiday:hover span { text-decoration: underline; text-underline-offset: 0.2em; }
+
+.studio-copy {
+  text-align: center;
+  padding: 18vw 5vw max(6vw, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #390e208c 43%, #33091ec4);
+  text-shadow: 0 1px 8px #35102355;
+}
+
+.studio-copy h1 {
+  position: relative;
+  width: fit-content;
+  margin-inline: auto;
+  font: 400 min(14.6vw, 9.5cqh)/1.04 var(--font-display);
+  letter-spacing: -0.045em;
+}
+
+.studio-copy h1 span {
+  color: #ffd9e2;
+  font-style: italic;
+}
+
+.studio-copy h1 svg {
+  position: absolute;
+  width: 0.39em;
+  right: -0.42em;
+  top: -0.02em;
+  color: #ffe2e9;
+}
+
+.studio-caption {
+  margin-top: 0.45em;
+  font-size: clamp(0.8125rem, 3.85vw, 1.125rem);
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.studio-shop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.875rem;
+  margin: clamp(0.875rem, 3.8cqh, 2rem) auto 0;
+  max-width: 25rem;
+  min-height: 3rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 999px;
+  background: #ffe4e7;
+  color: #61223b;
+  font: 600 0.75rem/1.3 var(--font-sans);
+  letter-spacing: 0.105em;
+  text-transform: uppercase;
+  text-shadow: none;
+  transition: background-color 180ms;
+}
+
+.studio-shop:hover { background: #fff4f5; }
+.studio-shop:focus-visible { outline-color: white; }
+
+@container (aspect-ratio > 7/10) {
+  .studio-copy { padding-block: 10vw max(4vw, env(safe-area-inset-bottom)); }
+  .studio-caption { margin-top: 0.24em; }
+  .studio-shop { min-height: 2.75rem; margin-top: 3.25vw; }
+}
+
+.studio-product {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  display: grid;
+  color: #601834;
+  text-align: center;
+}
+
+/* The same photo keeps the rollerball in proportion. Center the two tubes,
+   whose midpoint is 73.3% across the original photograph, on narrow screens. */
+.studio-gloss-art {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  transform: translate(-73.3%, -50%);
+  width: calc(108cqh * 1672 / 941);
+}
+
+.studio-gloss-art img { width: 100%; height: auto; }
+
+.studio-gloss-art svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.studio-product-copy {
+  position: relative;
+  padding: 4.5cqh 5vw 0;
+}
+
+.lumi-home .studio-product h2 {
+  font: 400 min(12.1vw, 8.1cqh)/1.06 var(--font-display);
+  letter-spacing: -0.045em;
+}
+
+.studio-product em { color: #a51c52; }
+.studio-product .studio-shop {
+  position: absolute;
+  bottom: max(6vw, env(safe-area-inset-bottom));
+  inset-inline: 5vw;
+  white-space: nowrap;
+  background: #903452;
+  color: white;
+}
+
+.studio-product .studio-shop s { margin-left: .25em; color: #ffd8e4; font-weight: 400; }
+
+.studio-product:hover .studio-shop { background: #6f233d; }
+.studio-product:focus-visible { outline-offset: -4px; }
+
+@container (aspect-ratio > 2/3) {
+  .studio-product-copy { padding-top: 3cqh; }
+  .studio-product .studio-shop { bottom: max(4vw, env(safe-area-inset-bottom)); }
+}
+
+.studio-stack {
+  color: #63072f;
+  background: radial-gradient(ellipse at 44% 34%, #fdecf5, transparent 68%),
+              linear-gradient(105deg, #f9e7ef 40%, #efdeeb);
+}
+
+.studio-stack-art {
+  position: absolute;
+  inset: 50% auto auto 74%;
+  z-index: -1;
+  width: auto;
+  max-width: none;
+  height: 96cqh;
+  transform: translate(-50%, -50%);
+  mask-image: linear-gradient(to right, transparent, black 16% 82%, transparent),
+              linear-gradient(transparent, black 3% 96%, transparent);
+  mask-composite: intersect;
+}
+
+/* Keep the compacts between the title and shop link on portrait screens. */
+@container (aspect-ratio < 1/1) {
+  .studio-stack-art {
+    inset: 53% auto auto 50%;
+    height: min(65cqh, 180vw);
+  }
+}
+
+.studio-stack .studio-product-copy {
+  padding: 3cqh 0 0;
+}
+
+.studio-balm-label {
+  color: #91053f;
+  font-size: clamp(0.5625rem, 1.48cqh, 0.875rem);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.lumi-home .studio-stack h2 {
+  margin: 0.55cqh auto 0;
+  font-size: min(15vw, 8.7cqh);
+  line-height: 1;
+}
+
+.studio-stack h2 em {
+  display: inline-block;
+  position: relative;
+  color: #c30352;
+  transform: rotate(-4deg);
+}
+
+.studio-stack h2 svg {
+  position: absolute;
+  width: 105%;
+  left: 2%;
+  bottom: -0.14em;
+}
+
+.studio-stack .studio-caption {
+  margin-top: 1.85cqh;
+  font-size: clamp(0.8125rem, 2.25cqh, 1.25rem);
+}
+
+.studio-stack .studio-shop {
+  width: fit-content;
+  bottom: 4cqh;
+  margin: 0 auto;
+  padding-inline: clamp(1rem, 7vw, 3rem);
+  background: #ad0045;
+  box-shadow: 0 0.36em 1.4em #78032a38;
+}
+
+.studio-stack:hover .studio-shop { background: #8a003d; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio-slide:not([inert]) .studio-stack h2 svg {
+    animation: balm-underline 720ms 240ms ease-out both;
+  }
+
+  @keyframes balm-underline {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+  }
+}
+
+/* Leave room for the open lid on shorter phones. */
+@container (aspect-ratio > 2/3) and (aspect-ratio < 1/1) {
+  .studio-stack-art { top: 50%; height: 69cqh; }
+  .studio-stack .studio-product-copy { padding-top: 2cqh; }
+  .studio-stack .studio-caption { display: none; }
+  .studio-stack .studio-shop { bottom: 2.5cqh; min-height: clamp(2.375rem, 9.5cqh, 3.5rem); padding-block: 0.5rem; }
+}
+
+@container (aspect-ratio > 3/4) and (aspect-ratio < 1/1) {
+  .studio-balm-label { display: none; }
+}
+
+@media (min-width: 48rem), (orientation: landscape) and (min-width: 34rem) {
+  .lumi-campaign, .studio-campaign {
+    height: clamp(43vw, 100svh - var(--header-height, 6.5rem), 52vw);
+  }
+
+  .studio-holiday picture {
+    --ratio: calc(1882 / 836);
+    --logo-x: calc(596 / 1882 * 100%);
+    --logo-y: calc(166 / 836 * 100%);
+    --logo-width: calc(252 / 1882 * 100%);
+    --cranberry: linear-gradient(145deg, #4b0007, #510009 42%, #59010b 88%);
+  }
+
+  .studio-blush {
+    align-items: center;
+    color: #592039;
+    background: linear-gradient(105deg, #fff3f5, #fff8fc 32%, #fff3fb 53%, #ffd2e6);
+  }
+
+  .studio-portrait {
+    --crop-y: 14%;
+    left: auto;
+    width: 52%;
+    /* Blend the studio backdrop above the hand without softening the fingers. */
+    mask-image: linear-gradient(to right, transparent, black 14%),
+                linear-gradient(to right, transparent, black 1.1%),
+                linear-gradient(to bottom, transparent 45%, black 64%);
+    mask-composite: add, intersect;
+  }
+
+  .studio-copy {
+    width: 51%;
+    padding: 0 1.25vw;
+    background: none;
+    text-shadow: none;
+  }
+
+  .studio-copy h1 { font-size: 7.4vw; }
+  .studio-copy h1 span, .studio-copy h1 svg { color: #ae4567; }
+
+  .studio-caption {
+    margin-top: 1.25vw;
+    font-size: clamp(0.9375rem, 1.46vw, 1.625rem);
+  }
+
+  .studio-shop {
+    width: fit-content;
+    min-height: clamp(2.75rem, 3.8vw, 4rem);
+    margin-top: 2.25vw;
+    padding-inline: max(1.75rem, 2.75vw);
+    font-size: clamp(0.6875rem, 0.88vw, 0.9375rem);
+    background: #903452;
+    color: white;
+  }
+
+  .studio-shop:hover { background: #6f233d; }
+  .studio-shop:focus-visible { outline-color: #903452; }
+
+  .studio-product { align-items: center; }
+  .studio-gloss-art {
+    left: auto;
+    right: 0;
+    transform: translateY(-50%);
+    width: 100%;
+  }
+  .studio-product-copy { width: 54%; padding: 0 1vw; }
+  .lumi-home .studio-product h2 { font-size: 6.6vw; }
+  .studio-product .studio-shop { position: static; }
+
+  .studio-stack .studio-product-copy { width: 50%; padding: 0; }
+  .studio-balm-label { font-size: clamp(0.5625rem, 0.92vw, 1.25rem); }
+  .lumi-home .studio-stack h2 {
+    font-size: min(9.6vw, 20cqh);
+    line-height: 0.85;
+    margin-top: 3cqh;
+  }
+  .studio-stack h2 span { display: block; margin: 0 0.55em 0.12em 0; }
+  .studio-stack h2 em { margin-left: 0.45em; font-size: 1.12em; }
+  .studio-stack h2 svg { bottom: -0.21em; }
+  .studio-stack .studio-caption {
+    margin-top: 6.2cqh;
+    font-size: clamp(0.875rem, 1.48vw, 1.875rem);
+  }
+  .studio-stack .studio-shop { margin-top: 3.5cqh; padding-inline: 2.6vw; }
+}
+
+/* Keep the compact and the shop link visible when a phone turns sideways. */
+@media (orientation: landscape) and (min-width: 34rem) and (max-height: 32rem) {
+  .lumi-campaign, .studio-campaign {
+    height: clamp(max(11rem, 29vw), 100svh - var(--header-height, 6.5rem), 52vw);
+  }
+
+  .studio-portrait { width: min(52%, 120cqh); }
+  .studio-campaign .studio-copy { width: max(51%, 100% - 115cqh); }
+  .studio-copy h1 { font-size: min(7.4vw, 22cqh); }
+  .studio-caption { font-size: 0.875rem; margin-top: 0.5rem; }
+  .studio-shop { margin-top: 0.875rem; }
+
+  .studio-stack .studio-shop { font-size: 0.6875rem; gap: 0.5rem; }
+  @container (height < 14rem) {
+    .studio-stack .studio-caption { display: none; }
+    .studio-stack .studio-shop { margin-top: 8cqh; min-height: 2.5rem; padding-block: 0.5rem; }
+  }
+
+  @container (aspect-ratio > 5/2) {
+    .studio-gloss { background: linear-gradient(#f3bcd5, #ffd3e1 73%, #e9aec7); }
+    .studio-gloss-art {
+      width: calc(127cqh * 1672 / 941);
+      mask-image: linear-gradient(to left, black 175cqh, transparent 225cqh);
+    }
+  }
+}

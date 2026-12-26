@@ -38,13 +38,22 @@ function eligible(v) {
     !v.is_hidden && !v.is_removed && !v.is_locked && !v.product.is_locked && !v.product.is_removed
 }
 
+// Match magic_order_prices: keep the existing gloss allocation unless the
+// discount would require a fraction of a cent per gloss (1 or 2 pairs in 3).
+function unitDiscounts({ blush, gloss, discount }, scale) {
+  if (!gloss) return [0, 0]
+  if ((discount * 100) % gloss !== 0) return [discount * scale / blush, 0]
+  return [0, discount * scale / gloss]
+}
+
 // Check before the one-time database claim and again at the point of dispatch.
-export function canFulfill(catalog, { blush, gloss, discount }) {
+export function canFulfill(catalog, sale) {
+  const { blush, gloss } = sale
   return catalog.unit === SINGLE && (catalog.scale === 1 || catalog.scale === 100) &&
     Number.isSafeInteger(catalog.stock) && catalog.stock >= blush &&
     Number.isSafeInteger(catalog.glossStock) && catalog.glossStock >= gloss &&
     // POS money must be integral in the shop currency. ₱44.50 needs PHP100.
-    (!gloss || Number.isSafeInteger(discount * catalog.scale / gloss))
+    unitDiscounts(sale, catalog.scale).every(Number.isSafeInteger)
 }
 
 function normalizePhone(value) {
@@ -228,18 +237,19 @@ export class Pancake {
     return { id, status, cod: cod / scale }
   }
 
-  #items({ blush, gloss, discount }, scale, catalog) {
+  #items(sale, scale, catalog) {
+    const { blush, gloss } = sale
+    const [blushDiscount, glossDiscount] = unitDiscounts(sale, scale)
     const items = []
-    const add = (product_id, variation_id, quantity, price, lineDiscount = 0) => {
+    const add = (product_id, variation_id, quantity, price, unitDiscount) => {
       items.push({
         product_id, variation_id, quantity, one_time_product: false, is_discount_percent: false,
         variation_info: { retail_price: price * scale },
-        discount_each_product: lineDiscount * scale / quantity,
+        discount_each_product: unitDiscount,
       })
     }
-    if (blush) add(catalog?.productId, this.variationId, blush, SINGLE)
-    // The entire Duo discount goes on the gloss line, spread across its units.
-    if (gloss) add(catalog?.glossProductId, this.glossVariationId, gloss, GLOSS, discount)
+    if (blush) add(catalog?.productId, this.variationId, blush, SINGLE, blushDiscount)
+    if (gloss) add(catalog?.glossProductId, this.glossVariationId, gloss, GLOSS, glossDiscount)
     return items
   }
 

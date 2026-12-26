@@ -1,0 +1,158 @@
+.lumi-header,
+.lumi-header-drawer {
+  color: #985f4b;
+  font-family: var(--font-sans);
+}
+
+.lumi-header {
+  background: white;
+}
+
+.lumi-shipping {
+  --space: clamp(0.5rem, 2.5vw, 1.5rem);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  column-gap: var(--space);
+  min-height: 2.875rem;
+  background: #70233f;
+  color: white;
+  font-weight: 500;
+  padding-inline: 0.5rem;
+  font-size: clamp(0.6875rem, 3vw, 0.8rem);
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+.lumi-shipping > span {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.lumi-shipping > span + span {
+  padding-left: var(--space);
+  border-left: 1px solid rgb(255 255 255 / 45%);
+}
+
+.lumi-shipping svg { width: 1.65em; height: 1.65em; stroke-width: 1.5; }
+.lumi-shipping:hover { background: #581830; }
+.lumi-shipping:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+
+@media (max-width: 30.99rem) {
+  .lumi-on-orders { display: none; }
+}
+
+@media (max-width: 21.5rem) {
+  .lumi-shipping { --space: 0.35rem; letter-spacing: 0; }
+  .lumi-shipping > span { gap: 0.3em; }
+  .lumi-shipping svg { width: 1.4em; }
+}
+
+.lumi-nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 90rem;
+  min-height: 6.125rem;
+  padding-inline: clamp(1.25rem, 6vw, 4.5rem);
+  margin-inline: auto;
+}
+
+.lumi-brand {
+  width: clamp(5.25rem, 24vw, 6.5rem);
+}
+
+.lumi-nav .lumi-links,
+.lumi-actions .lumi-parcel {
+  display: none;
+}
+
+.lumi-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-right: -0.75rem;
+}
+
+.lumi-icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  cursor: pointer;
+}
+
+.lumi-icon:hover {
+  color: #663323;
+}
+
+.lumi-count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding-inline: 0.25rem;
+  border-radius: 1rem;
+  box-shadow: 0 0 0 2px white;
+  background: #985f4b;
+  color: white;
+  font-size: 0.6875rem;
+}
+
+.lumi-header-drawer .lumi-links a {
+  display: block;
+  padding-block: 0.95rem;
+  border-bottom: 1px solid #eeeae7;
+}
+
+.lumi-links a:hover,
+.lumi-shipping:hover > span {
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+
+@media (max-height: 47rem) and (max-width: 63.99rem) {
+  .lumi-shipping { min-height: 2rem; }
+  .lumi-nav { min-height: 4rem; }
+  .lumi-brand { max-width: 5.25rem; }
+}
+
+@media (min-width: 64rem) {
+  .lumi-nav {
+    min-height: 5.625rem;
+    padding-inline: 4%;
+  }
+
+  .lumi-brand {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .lumi-menu {
+    display: none;
+  }
+
+  .lumi-actions .lumi-parcel {
+    display: grid;
+  }
+
+  .lumi-nav .lumi-links {
+    display: flex;
+    align-items: center;
+    gap: clamp(1.125rem, 2vw, 2.25rem);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .lumi-nav .lumi-links a {
+    padding-block: 0.8rem;
+  }
+}

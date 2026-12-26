@@ -1,12 +1,15 @@
 // Shared by the shop, Vercel and the Supabase POS function. All amounts in pesos.
 export const REGULAR = 899
 export const SINGLE = 419
+export const GLOSS_REGULAR = 499
 export const GLOSS = 289
 export const DUO = 619
 export const GLOSS_PAIR = GLOSS * 2
 export const PAIR = SINGLE * 2
 export const SHIPPING = 80
-export const MAX_QTY = 2
+export const MAX_QTY = 3
+// Keep the live limit until the three-unit SQL and lumi-pos updates are deployed together.
+export const orderLimit = preview => preview ? MAX_QTY : 2
 const valid = n => Number.isInteger(n) && n >= 0 && n <= MAX_QTY
 
 export function quote(blush, gloss) {

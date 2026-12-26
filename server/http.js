@@ -1,4 +1,5 @@
 import { CheckoutError } from '../worker/checkout.js'
+import { orderLimit } from '../src/lib/pricing.js'
 
 const respond = (data,status=200) => Response.json(data,{
   status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'},
@@ -31,6 +32,9 @@ export async function handle(request,service,ledger) {
     if (!await ledger.allow(request.headers.get('x-vercel-forwarded-for') || 'unknown'))
       return respond({message:'Please wait a minute before trying again.'},429)
     if (route.endsWith('/track')) return respond(await service.track(body))
+    const limit = orderLimit(service.preview)
+    if (body?.blush > limit || body?.gloss > limit)
+      return respond({message:`Choose up to ${limit} of each product.`},422)
     return respond(await ledger.withShopLock(()=>service.submit(body)),201)
   } catch (error) {
     if (error instanceof CheckoutError) return respond({message:error.message,code:error.code},error.status)

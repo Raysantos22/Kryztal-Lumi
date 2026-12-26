@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { api } from '../lib/api/index.js'
 import { useSeo } from '../lib/useSeo.js'
@@ -9,13 +9,18 @@ import OrderDetails from '../components/OrderDetails.jsx'
 
 export default function Track() {
   const [params] = useSearchParams()
-  const [orderNo, setOrderNo] = useState(params.get('order') || '')
+  if (!params.has('order')) return <Navigate to="/shipping-returns" replace />
+  return <OrderStatus initialOrder={params.get('order')} />
+}
+
+function OrderStatus({ initialOrder }) {
+  const [orderNo, setOrderNo] = useState(initialOrder)
   const [phone, setPhone] = useState(import.meta.env.KL_SAMPLE ? '09000000000' : '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [order, setOrder] = useState(null)
 
-  useSeo({ title: 'Track your order', description: 'Check the status of your Kryztal Lumi order.', noindex:true })
+  useSeo({ title: 'Order status', description: 'Check the status of your Kryztal Lumi order.', noindex:true })
 
   const submit = async (e) => {
     e.preventDefault()
@@ -37,7 +42,7 @@ export default function Track() {
 
   return (
     <div className="bg-pearl pb-20">
-      <PageHeader eyebrow="Order status" title="Track your order">
+      <PageHeader eyebrow="Your receipt" title="Order status">
         {import.meta.env.KL_SAMPLE ? 'Enter a test order number from this tab. The sample number is ready.' : 'Enter your order number and the mobile number you ordered with.'}
       </PageHeader>
       <div className="container-page max-w-4xl">

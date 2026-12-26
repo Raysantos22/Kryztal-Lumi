@@ -1,6 +1,6 @@
 # Kryztal Lumi · Magic Blush
 
-The current storefront is a Vite app with one Vercel function. Magic Blush costs ₱549 for one or ₱1,000 for two, including delivery. Checkout uses cash on delivery. The original Supabase storefront notes follow below for reference.
+The current storefront sells Magic Blush, Magic Lip Gloss and the Duo with cash on delivery. See [pricing.js](src/lib/pricing.js) for current prices and shipping. The original Supabase storefront notes follow below for reference.
 
 ## Try checkout
 

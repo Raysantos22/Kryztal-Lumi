@@ -16,15 +16,18 @@ const customer = {
 }
 const ref = 'KL-1234567890ABCDEF'
 const note = 'Kryztal Lumi · ' + ref
-// Expected COD, shipping and discount per gloss are independent of quote().
+// Expected COD, shipping, discount per gloss and optional discount per blush.
 const baskets = [
   [1, 0, 419, 0, 0], [2, 0, 838, 0, 0],
   [0, 1, 369, 80, 0], [0, 2, 578, 0, 0],
   [1, 1, 619, 0, 89], [2, 1, 1038, 0, 89],
   [1, 2, 908, 0, 44.50], [2, 2, 1238, 0, 89],
+  [3, 0, 1257, 0, 0], [0, 3, 867, 0, 0],
+  [1, 3, 1197, 0, 0, 89], [2, 3, 1527, 0, 0, 89],
+  [3, 1, 1457, 0, 89], [3, 2, 1657, 0, 89], [3, 3, 1857, 0, 89],
 ]
 
-function fixture(scale = 1, env = config, [blush, gloss, total, shipping, discount] = baskets[0]) {
+function fixture(scale = 1, env = config, [blush, gloss, total, shipping, discount, blushDiscount = 0] = baskets[0]) {
   const currency = scale === 1 ? 'PHP' : 'PHP100'
   const bin = { warehouse_id: 'wh-1', remain_quantity: 200, actual_remain_quantity: 299 }
   const variation = {
@@ -53,7 +56,7 @@ function fixture(scale = 1, env = config, [blush, gloss, total, shipping, discou
       blush && {
         product_id: 'real-product', variation_id: 'magic-1', quantity: blush,
         one_time_product: false, is_discount_percent: false,
-        variation_info: { retail_price: 419 * scale }, discount_each_product: 0,
+        variation_info: { retail_price: 419 * scale }, discount_each_product: blushDiscount * scale,
       },
     ].filter(Boolean),
   }
@@ -228,6 +231,7 @@ test('Both create and reconciliation reject mismatched fees, flags, quantities a
     [4, o => { o.items[0].is_discount_percent = true }],
     [4, o => { o.items[1].variation_info.retail_price = 54900 }],
     [6, o => { o.items[0].quantity = 1 }],
+    [10, o => { o.items[1].discount_each_product = 0 }],
   ]) {
     const {pos, order, entry, handlers, calls} = fixture(100, config, baskets[index])
     change(order)

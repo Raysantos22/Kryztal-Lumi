@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { Ledger } from '../server/ledger.js'
 import { handle } from '../server/http.js'
+import { stockedProducts } from '../src/content/store.js'
 import { Checkout } from '../worker/checkout.js'
 import { Simulation } from '../worker/simulation.js'
 import { databaseOptions } from '../server/database.js'
@@ -127,6 +128,19 @@ test('rate limits span instances, expire and never include the source IP',async(
   finally { await db.exec('SET ROLE lumi_checkout_app') }
   assert.ok(await instance().ledger.allow('192.0.2.3'))
   assert.equal((await db.query('SELECT token FROM lumi_checkout.limits')).rows.length,1)
+})
+
+test('live catalog and order endpoint stay within the deployed two-unit limit',async()=>{
+  const stock={stock:20,glossStock:20}
+  assert.deepEqual(stockedProducts({...stock,preview:false}).map(p=>p.max_per_order),[2,2])
+  assert.deepEqual(stockedProducts({...stock,preview:true}).map(p=>p.max_per_order),[3,3])
+  for (const kind of ['blush','gloss']) {
+    const body=JSON.stringify({...order(),[kind]:3})
+    const request=new Request('https://test.vercel.app/api/orders',{method:'POST',body,
+      headers:{'content-type':'application/json','content-length':String(body.length),origin:'https://test.vercel.app'}})
+    const response=await handle(request,{preview:false},{allow:async()=>true})
+    assert.equal(response.status,422)
+  }
 })
 
 test('preview cannot connect to live checkout, cross-origin and oversized submissions fail',async()=>{

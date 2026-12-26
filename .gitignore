@@ -45,3 +45,6 @@ worker/selection.json.tmp
 .vercel/
 Share/
 output/
+
+# Local photo guide includes original model and product references.
+/public/Kryztal-Lumi-Studio/

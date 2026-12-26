@@ -1,6 +1,9 @@
 import { quote } from './pricing.js'
-import { ASSETS, LAUNCH_GALLERY, assetUrl } from '../content/assets.js'
+import { GLOSS_GALLERY, LAUNCH_GALLERY } from '../content/assets.js'
 import { LAUNCH_SLUG } from '../content/crystalBlush.js'
+
+// The Duo has its own comparison price printed on the holiday artwork.
+export const DUO_REGULAR_VALUE = 1188
 
 // Catalogue rules shared by the shop, product page, bag and admin.
 // A product either has active variants (each with its own price + stock)
@@ -19,6 +22,10 @@ export function availableStock(product, variant = null) {
   return product.stock
 }
 
+export function canShipGlossPairFree(gloss) {
+  return availableStock(gloss) >= 2 && gloss.max_per_order >= 2 && quote(0, 2).shipping === 0
+}
+
 export function priceRange(product) {
   const vs = activeVariants(product)
   if (!vs.length) return { min: Number(product.price), max: Number(product.price) }
@@ -29,8 +36,10 @@ export function priceRange(product) {
 export function productImages(product) {
   if (!product) return []
   const images = product.images || []
-  if (images.length || product.slug !== LAUNCH_SLUG) return images
-  return LAUNCH_GALLERY.map((key) => ({ id: key, url: assetUrl(key), alt: ASSETS[key].alt }))
+  if (images.length) return images
+  if (product.slug === LAUNCH_SLUG) return LAUNCH_GALLERY
+  if (product.slug === 'magic-lip-gloss') return GLOSS_GALLERY
+  return images
 }
 
 export const primaryImage = (product) => productImages(product)[0] || null

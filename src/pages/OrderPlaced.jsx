@@ -22,7 +22,7 @@ export default function OrderPlaced() {
         <Sparkle className="mx-auto h-9 w-9 text-rose-500"/>
         <h1 className="mt-4 font-display text-4xl text-noir">{!order ? 'Find your order' : order.preview ? 'Test order complete' : 'Thank you for your order'}</h1>
         {order?.preview && <p className="mt-3 text-rose-700">Preview only. Nothing was sent to Pancake POS.</p>}
-        <p className="mt-4 text-sm text-noir">Keep <strong data-testid="placed-order-no">{orderNo}</strong> to track your order with your mobile number.</p>
+        <p className="mt-4 text-sm text-noir">Order number <Link to={'/track?order='+encodeURIComponent(orderNo)} className="font-semibold underline underline-offset-2" data-testid="placed-order-no">{orderNo}</Link></p>
       </div>
     </div>
     <div className="container-page max-w-4xl pt-8">
@@ -30,7 +30,7 @@ export default function OrderPlaced() {
       {order && <OrderDetails order={order}/>}
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link to="/shop" className="btn-outline">Continue shopping</Link>
-        <Link to={'/track?order='+encodeURIComponent(orderNo)} className="btn-solid">Track order</Link>
+        <Link to="/shipping-returns" className="btn-solid">Shipping details</Link>
       </div>
     </div>
   </div>

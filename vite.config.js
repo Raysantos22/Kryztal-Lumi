@@ -2,6 +2,8 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
+const simulator = 'http://127.0.0.1:8791'
+
 export default defineConfig(({mode}) => {
   // All Vercel preview branches are isolated from the POS and customer data.
   const sample = mode === 'sample' || process.env.MODE === 'sample' ||
@@ -18,6 +20,23 @@ export default defineConfig(({mode}) => {
       },
     }],
     define: { 'import.meta.env.KL_SAMPLE': JSON.stringify(sample) },
-    server: { proxy: { '/api': 'http://127.0.0.1:8791' } },
+    server: {
+      proxy: {
+        '/api': {
+          target: simulator,
+          changeOrigin: true,
+          configure(proxy) {
+            // Only translate requests from this local Vite origin. The
+            // simulator checks POST origins against its own loopback port.
+            proxy.on('proxyReq', (outgoing, incoming) => {
+              const local = '127.0.0.1:' + incoming.socket.localPort
+              if (incoming.headers.host === local && incoming.headers.origin === 'http://' + local) {
+                outgoing.setHeader('origin', simulator)
+              }
+            })
+          },
+        },
+      },
+    },
   }
 })

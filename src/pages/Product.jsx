@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { Banknote, ChevronRight, Smartphone, Truck } from 'lucide-react'
-import OrderOptions from '../components/OrderOptions.jsx'
+import OrderOptions, { ProductShipping } from '../components/OrderOptions.jsx'
 import { useStore } from '../lib/StoreContext.jsx'
 import { useBag } from '../lib/BagContext.jsx'
 import { useSeo } from '../lib/useSeo.js'
@@ -106,7 +106,7 @@ function ProductDetail({product, startDuo}) {
     description: product
       ? `${product.subtitle ? `${product.subtitle}. ` : ''}${paragraphs(product.description)[0] || ''}`.slice(0, 200).trim()
       : undefined,
-    image: isLaunch ? '/og-image.jpg' : images[0]?.url,
+    image: images[0]?.url,
     type: 'product',
     jsonLd: product ? productJsonLd(product, images, settings) : null,
   })
@@ -160,10 +160,8 @@ function ProductDetail({product, startDuo}) {
 
           <div className="mt-5" data-testid="product-price" aria-live="polite" aria-atomic="true">
             {isDuo && <p className="mb-1 text-sm font-medium text-rose-700">Duo · 1 Magic Blush + 1 Magic Lip Gloss</p>}
-            <PriceBlock price={prices.subtotal} compareAt={compareAt} />
-            {prices.shipping > 0 && (
-              <p className="mt-1 text-sm text-ink">+ {formatMoney(prices.shipping)} shipping · <strong>{formatMoney(prices.total)} on delivery</strong></p>
-            )}
+            <PriceBlock price={prices.subtotal} compareAt={compareAt} savingsNote={isDuo && 'vs. buying separately'} />
+            <ProductShipping product={product} prices={prices} />
           </div>
           <p className="mt-2 flex items-center gap-2 text-sm" data-testid="availability">
             <span className={`h-2 w-2 rounded-full ${disabled ? 'bg-stone-400' : 'bg-emerald-600'}`} aria-hidden="true" />
@@ -203,7 +201,7 @@ function ProductDetail({product, startDuo}) {
               )}
               <li className="flex flex-wrap items-center gap-2.5">
                 <Truck className="h-4 w-4 text-rose-600" aria-hidden="true" />
-                {prices.shipping ? 'Free shipping on two glosses' : 'Free shipping nationwide'}
+                {(product.kind !== 'gloss' || isDuo) && 'Free shipping'}
                 <Link to="/shipping-returns" className="underline decoration-rose-300 underline-offset-2 hover:text-noir">
                   Delivery details
                 </Link>

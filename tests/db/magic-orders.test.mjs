@@ -34,7 +34,7 @@ const receipt = ref => as(db, 'lumi_checkout_app', null, async () =>
   (await one('SELECT entry FROM lumi_checkout.receipts WHERE shop=$1 AND ref=$2', [shop, 'order:' + ref]))?.entry)
 
 // These are independent expectations, not computed by the storefront calculator.
-for (const [blush, gloss, glossUnit, subtotal, shipping, total] of [
+for (const [blush, gloss, glossUnit, subtotal, shipping, total, blushUnit = 419] of [
   [0, 1, 289, 289, 80, 369],
   [0, 2, 289, 578, 0, 578],
   [1, 0, 0, 419, 0, 419],
@@ -43,6 +43,13 @@ for (const [blush, gloss, glossUnit, subtotal, shipping, total] of [
   [1, 2, 244.5, 908, 0, 908],
   [2, 1, 200, 1038, 0, 1038],
   [2, 2, 200, 1238, 0, 1238],
+  [0, 3, 289, 867, 0, 867],
+  [3, 0, 0, 1257, 0, 1257],
+  [1, 3, 289, 1197, 0, 1197, 330],
+  [2, 3, 289, 1527, 0, 1527, 330],
+  [3, 1, 200, 1457, 0, 1457],
+  [3, 2, 200, 1657, 0, 1657],
+  [3, 3, 200, 1857, 0, 1857],
 ]) {
   test(`save and dispatch once for ${blush} blush and ${gloss} gloss`, async () => {
     const entry = pending(blush, gloss, total)
@@ -59,7 +66,7 @@ for (const [blush, gloss, glossUnit, subtotal, shipping, total] of [
        WHERE o.order_no=$1 ORDER BY i.position`, [ref])
     assert.deepEqual(lines.rows, [
       { product_name: 'Magic Blush Lip Balm', product_slug: 'magic-blush', quantity: blush,
-        unit_price: 419, line_total: 419 * blush, stock_reserved: false },
+        unit_price: blushUnit, line_total: blushUnit * blush, stock_reserved: false },
       { product_name: 'Magic Lip Gloss', product_slug: 'magic-lip-gloss', quantity: gloss,
         unit_price: glossUnit, line_total: glossUnit * gloss, stock_reserved: false },
     ].filter(item => item.quantity))
@@ -72,7 +79,8 @@ for (const [blush, gloss, glossUnit, subtotal, shipping, total] of [
 test('invalid quantities, forged prices, legacy payloads and extra fields never persist', async () => {
   const entry = pending(1, 1, 619)
   for (const changes of [
-    { blush: 0, gloss: 0, qty: 0, total: 0 }, { blush: -1 }, { blush: 1.5 }, { gloss: 3 },
+    { blush: 0, gloss: 0, qty: 0, total: 0 }, { blush: -1 }, { blush: 1.5 },
+    { blush: 4, gloss: 0, qty: 4, total: 1676 }, { blush: 0, gloss: 4, qty: 4, total: 1156 },
     { blush: null }, { gloss: '1' }, { qty: 1 }, { qty: '2' }, { total: '619' },
     { blush: undefined, gloss: undefined, qty: 1, total: 549 },
     { gloss: 0, qty: 1, total: 549 }, { blush: 2, gloss: 0, total: 1000 },

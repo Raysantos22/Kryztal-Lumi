@@ -8,6 +8,8 @@ import { useDialog } from '../lib/useDialog.js'
 import { messengerLink, socialLinks } from '../lib/format.js'
 import { ErrorBox, Loading } from './ui.jsx'
 import BagDrawer from './BagDrawer.jsx'
+import StorefrontHeader from './StorefrontHeader.jsx'
+import StorefrontFooter from './StorefrontFooter.jsx'
 
 const COPYRIGHT_YEAR = new Date().getFullYear()
 const NAV_MAIN = [
@@ -16,7 +18,7 @@ const NAV_MAIN = [
   { to: '/faq', label: 'FAQ' },
   { to: '/contact', label: 'Contact' },
 ]
-const NAV_EXTRA = [{ to: '/track', label: 'Track order' }, { to: '/shipping-returns', label: 'Shipping & payment' }]
+const NAV_EXTRA = [{ to: '/shipping-returns', label: 'Shipping & payment' }]
 
 // One-product shop: "Shop" becomes a direct link to that product.
 function useNav() {
@@ -162,16 +164,16 @@ function Header({ settings }) {
           </nav>
           <div className="flex items-center justify-end gap-1">
             <NavLink
-              to="/track"
+              to="/shipping-returns"
               className="inline-flex h-11 items-center gap-2 rounded-full px-3 text-sm text-ink/80 transition hover:bg-blush-100 hover:text-noir"
             >
-              <Package className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" /> Track order
+              <Package className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" /> Shipping
             </NavLink>
             <BagButton />
           </div>
         </div>
   
-        {/* Phones + portrait tablets: menu | logo | track + bag */}
+        {/* Phones + portrait tablets: menu | logo | shipping + bag */}
         <div className="container-page grid h-16 grid-cols-[1fr_auto_1fr] items-center lg:hidden">
           <div>
             <button
@@ -188,7 +190,7 @@ function Header({ settings }) {
           </div>
           <Logo className="h-10" />
           <div className="-mr-2 flex items-center justify-end">
-            <Link to="/track" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-noir transition hover:bg-blush-100" aria-label="Track order">
+            <Link to="/shipping-returns" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-noir transition hover:bg-blush-100" aria-label="Shipping and couriers">
               <Package className="h-5 w-5" strokeWidth={1.6} />
             </Link>
             <BagButton />
@@ -234,7 +236,6 @@ function Footer({ settings }) {
             {[
               only ? [`/product/${only.slug}`, only.name] : ['/shop', 'All products'],
               ...(!only ? products.map(p => [`/product/${p.slug}`, p.name]) : []),
-              ['/track', 'Track your order'],
               ['/shipping-returns', 'Shipping & payment'],
               ['/faq', 'FAQ'],
               ['/about', 'About'],
@@ -295,13 +296,16 @@ export function MessengerButton({ settings, raised = false }) {
 }
 
 function ShopLoading({ pathname }) {
+  if (pathname === '/') return <div role="status" className="lumi-campaign motion-safe:animate-pulse">
+    <span className="sr-only">Loading the shop…</span>
+  </div>
   const productPage = pathname.startsWith('/product/')
-  if (!productPage && pathname !== '/') return <Loading label="Loading the shop…" />
+  if (!productPage) return <Loading label="Loading the shop…" />
   return (
-    <div role="status" className={productPage ? 'bg-ivory' : 'bg-blush-100'}>
+    <div role="status" className="bg-ivory">
       <span className="sr-only">Loading the shop…</span>
       <div className="container-page grid items-center gap-6 py-4 motion-safe:animate-pulse md:grid-cols-2 md:gap-10 md:py-12" aria-hidden="true">
-        <div className={`aspect-square w-full rounded-3xl bg-white/80 ${productPage ? '' : 'md:order-last'}`} />
+        <div className="aspect-square w-full rounded-3xl bg-white/80" />
         <div className="space-y-5">
           <div className="h-3 w-1/3 rounded-full bg-rose-200/70" />
           <div className="h-12 w-3/4 rounded-xl bg-rose-200/70" />
@@ -317,6 +321,7 @@ function ShopLoading({ pathname }) {
 export default function Layout() {
   const { settings, error, loading, reload } = useStore()
   const { pathname } = useLocation()
+  const home = pathname === '/'
   // A completed order and its tracking do not depend on a fresh inventory response.
   const orderPage = pathname.startsWith('/order/') || pathname === '/track'
   useEffect(() => {
@@ -324,13 +329,15 @@ export default function Layout() {
   }, [pathname])
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className={`flex min-h-screen flex-col${home ? ' bg-white' : ''}`}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[90] focus:rounded focus:bg-white focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <DemoBanner />
-      <AnnouncementBar settings={settings} />
-      <Header key={pathname} settings={settings} />
+      {home ? <StorefrontHeader /> : <>
+        <DemoBanner />
+        <AnnouncementBar settings={settings} />
+        <Header key={pathname} settings={settings} />
+      </>}
       <main id="main" className="flex-1">
         {orderPage ? <Outlet /> : loading ? (
           <ShopLoading pathname={pathname} />
@@ -342,7 +349,7 @@ export default function Layout() {
           <Outlet />
         )}
       </main>
-      <Footer settings={settings} />
+      {home ? <StorefrontFooter /> : <Footer settings={settings} />}
       <MessengerButton settings={settings} raised={pathname.startsWith('/product/')} />
       <BagDrawer />
     </div>

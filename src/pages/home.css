@@ -1,0 +1,327 @@
+.lumi-home {
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+  --clay: #955942;
+  background: white;
+  color: #231c19;
+}
+
+.lumi-home h2 { font-family: inherit; }
+.lumi-tile { scroll-margin-top: 1rem; }
+
+.lumi-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  width: fit-content;
+  margin-top: 1.5rem;
+  min-height: 3rem;
+  padding: 0.65rem 1.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  text-align: center;
+  border-radius: 99rem;
+  color: white;
+  background: #903452;
+  transition: background-color 180ms, color 180ms;
+}
+
+.lumi-pill:hover { background: #6f233d; }
+
+/* Reserve the height of the shipping bar and navigation. */
+.lumi-campaign, .lumi-home { --header-height: 9rem; }
+
+@media (min-width: 64rem) {
+  .lumi-campaign, .lumi-home { --header-height: 8.5rem; }
+}
+
+@media (max-height: 47rem) and (max-width: 63.99rem) {
+  .lumi-campaign, .lumi-home { --header-height: 6rem; }
+}
+
+.lumi-products {
+  --card-gap: clamp(1rem, 1.5vw, 1.75rem);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--card-gap);
+  margin-inline: auto;
+  max-width: 112rem;
+  padding: clamp(1.25rem, 2vw, 2.5rem) var(--card-gap);
+}
+
+.lumi-tile-visual img,
+.lumi-story-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 450ms ease;
+}
+
+.lumi-tile {
+  position: relative;
+  container-type: inline-size;
+  color: var(--clay);
+  font-size: clamp(0.875rem, 1.15vw, 1.125rem);
+  line-height: 1.4;
+}
+
+.lumi-tile a { display: block; }
+
+.lumi-tile-visual {
+  position: relative;
+  aspect-ratio: 6 / 5;
+  overflow: hidden;
+  margin-bottom: 0.9rem;
+  background: #f7f7f7;
+  border-radius: 0.55rem;
+}
+
+.lumi-tile-visual img { object-fit: contain; }
+.lumi-tile button span { display: none; }
+
+.lumi-tile button,
+.lumi-back {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: white;
+  color: var(--clay);
+  border: 1px solid #eedcd1;
+  cursor: pointer;
+  transition: background-color 180ms, color 180ms;
+}
+
+.lumi-unavailable {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  border-radius: 2rem;
+  padding: 0.25rem 0.55rem;
+  background: white;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  pointer-events: none;
+}
+
+.lumi-shipping-offer, .lumi-duo-offer {
+  position: absolute;
+  bottom: clamp(0.5rem, 3.5cqw, 1rem);
+  display: inline-flex;
+  pointer-events: none;
+}
+
+.lumi-shipping-offer, .lumi-duo-offer > span {
+  font-size: clamp(0.75rem, 3.3cqw, 0.9375rem);
+  line-height: 1.35;
+  padding: 0.34em 0.84em;
+}
+
+.lumi-duo-offer { left: clamp(0.5rem, 3.5cqw, 1rem); }
+
+.lumi-shipping-offer {
+  right: clamp(0.5rem, 3.5cqw, 1rem);
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 2rem;
+  background: #f8e3e5;
+  color: #78324a;
+  font-weight: 600;
+}
+
+.lumi-tile-copy, .lumi-tile-price {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem 0.4rem;
+}
+.lumi-tile-copy { flex-wrap: wrap; padding-right: 3.25rem; }
+.lumi-tile-copy h2 { font-weight: 500; }
+.lumi-tile a:hover h2 { text-decoration: underline; }
+.lumi-tile-copy h2::after {
+  content: '';
+  display: inline-block;
+  width: 1.3em;
+  height: 1px;
+  margin: 0 0.25em 0 0.8em;
+  vertical-align: middle;
+  background: currentColor;
+}
+.lumi-tile-price s, .lumi-tile-price small {
+  color: #75615a;
+  font-size: max(0.75rem, 0.86em);
+  white-space: nowrap;
+}
+.lumi-tile-copy p {
+  width: 100%;
+  font-size: max(0.8125rem, 0.86em);
+  color: #75615a;
+}
+
+@container (max-width: 19rem) {
+  .lumi-tile-copy h2::after { display: none; }
+  .lumi-tile-price { column-gap: 0.3rem; }
+  .lumi-tile-visual img { padding-bottom: 1.75rem; }
+}
+@container (max-width: 14rem) {
+  .lumi-tile-copy { flex-direction: column; }
+}
+
+@media (max-width: 47.99rem) and (orientation: portrait), (max-width: 33.99rem) {
+  .lumi-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 0.75rem;
+    padding-inline: clamp(0.75rem, 4vw, 1.5rem);
+  }
+  .lumi-tile { display: flex; flex-direction: column; gap: 0.65rem; }
+  .lumi-tile-visual {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    margin-bottom: 0.6rem;
+    max-height: clamp(9rem, 50svh - 7.75rem, 17rem);
+  }
+  .lumi-tile-visual img { height: calc(100% - 2.25rem); padding: 0; }
+  .lumi-shipping-offer, .lumi-duo-offer {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: 0.5rem;
+    white-space: nowrap;
+  }
+  .lumi-shipping-offer, .lumi-duo-offer > span {
+    padding-inline: 0.55em;
+    font-size: clamp(0.6875rem, 3vw, 0.8125rem);
+  }
+  .lumi-tile-copy { padding: 0; flex-direction: column; gap: 0.15rem; }
+  #duo p { text-wrap: balance; }
+  .lumi-tile-copy h2::after { display: none; }
+  .lumi-tile-copy h2, .lumi-tile-price strong { font-size: 1rem; }
+  .lumi-tile-copy p { font-size: 0.75rem; }
+  .lumi-tile button {
+    position: static;
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    gap: 0.5rem;
+    margin-top: auto;
+    border-radius: 2rem;
+    font-weight: 500;
+  }
+  .lumi-tile button span { display: inline; }
+
+  /* Keep the bundle photo and details linked, with a separate bag button. */
+  #duo {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 1fr auto auto 1fr;
+    gap: 0 0.75rem;
+  }
+  #duo a { grid-area: 1 / 1 / -1 / -1; display: grid; grid-template: subgrid / subgrid; }
+  #duo .lumi-tile-visual { grid-row: 1 / -1; margin: 0; align-self: center; }
+  #duo .lumi-tile-copy { grid-area: 2 / 2; }
+  #duo button { grid-area: 3 / 2; z-index: 1; margin-top: 0.65rem; }
+}
+
+.lumi-story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: center;
+  max-width: 82rem;
+  padding: 3.5rem var(--gutter) 0;
+  margin-inline: auto;
+  color: #191413;
+}
+
+.lumi-story-photo {
+  display: block;
+  aspect-ratio: 3 / 2;
+  border-radius: 0.875rem;
+  overflow: hidden;
+}
+
+.lumi-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #93465d;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+}
+
+.lumi-kicker::before {
+  content: "";
+  width: 2rem;
+  height: 1px;
+  background: #cf93a3;
+}
+
+.lumi-story h2 {
+  margin: 0.5rem 0 0.875rem;
+  color: #542036;
+  font: 400 clamp(2.25rem, 4.5vw, 3.875rem)/1.05 var(--font-display);
+  letter-spacing: -0.035em;
+  text-transform: none;
+}
+
+.lumi-story-description {
+  max-width: 38ch;
+  color: #61494e;
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+  line-height: 1.6;
+  text-wrap: balance;
+}
+
+.lumi-shade { padding-bottom: 3.5rem; }
+
+.lumi-back {
+  position: fixed;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  right: 1.125rem;
+  z-index: 20;
+  width: 3.25rem;
+  height: 3.25rem;
+  border: 0;
+  color: #231c19;
+  background: #cb8f8f;
+  color: white;
+  box-shadow: 0 2px 12px #45222135;
+}
+
+.lumi-back:hover,
+.lumi-tile button:hover {
+  background: #985f4b;
+  color: white;
+}
+
+@media (hover: hover) {
+  .lumi-tile a:hover img,
+  .lumi-story-photo:hover img { transform: scale(1.035); }
+}
+
+@media (max-width: 47.99rem) {
+  .lumi-story h2 { font-size: clamp(2.25rem, 10.75vw, 3.5rem); }
+}
+
+@media (min-width: 48rem) {
+  .lumi-story {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 7vw;
+    padding-top: clamp(4rem, 7vw, 7rem);
+  }
+  .lumi-shade {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    padding-bottom: 5rem;
+  }
+  .lumi-shade .lumi-story-copy { order: -1; justify-self: center; }
+  .lumi-story-copy { max-width: 26rem; }
+}
