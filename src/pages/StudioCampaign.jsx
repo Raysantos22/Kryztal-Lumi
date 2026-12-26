@@ -8,12 +8,12 @@ import './studio-campaign.css'
 
 const wideScreen = '(min-width: 48rem), (orientation: landscape) and (min-width: 34rem)'
 
-function BlushSlide({ product }) {
+function BlushSlide({ product, first }) {
   const soldOut = availableStock(product) <= 0
   return (
     <>
       <div className="studio-portrait">
-        <img src="/images/home/magic-blush-natural-grip.webp" width="941" height="1671" fetchPriority="high"
+        <img src="/images/home/magic-blush-natural-grip.webp" width="941" height="1671" fetchPriority={first ? 'high' : 'low'}
           draggable="false" alt="A smiling model in pink satin holding the Magic Blush compact beside her cheek" />
       </div>
       <div className="studio-copy">
@@ -41,7 +41,7 @@ function HolidaySlide({ href }) {
           srcSet="/images/home/christmas-charm-wide.webp" width="1882" height="836" />
         <img src="/images/home/christmas-charm-portrait.webp" width="1024" height="1536"
           draggable="false" alt="Magic Blush compacts and flower charm lip glosses arranged as a Christmas tree"
-          fetchPriority="low" decoding="async" />
+          fetchPriority="high" decoding="async" />
       </picture>
       <span>Shop now <ArrowRight aria-hidden="true" size={16} strokeWidth={1.5} /></span>
     </Link>
@@ -129,8 +129,9 @@ export default function StudioCampaign({ product, gloss, holidayPath }) {
   const [index, setIndex] = useState(0)
   const campaign = useRef(null)
   const start = useRef(null)
-  const slides = [<BlushSlide key="blush" product={product} />]
+  const slides = []
   if (holidayPath) slides.push(<HolidaySlide key="holiday" href={holidayPath} />)
+  slides.push(<BlushSlide key="blush" product={product} first={!holidayPath} />)
   if (availableStock(gloss) > 0) slides.push(<ProductSlide key="gloss" product={gloss} />)
   if (availableStock(product) > 0) slides.push(<ProductSlide key="stack" product={product} />)
   const count = slides.length
@@ -174,7 +175,7 @@ export default function StudioCampaign({ product, gloss, holidayPath }) {
       onTouchCancel={() => { start.current = null }}
       onKeyDown={navigate}>
       {slides.map((slide, i) => (
-        <div key={slide.key} className={i === 0 ? 'studio-slide studio-blush' : 'studio-slide'} inert={active !== i}>
+        <div key={slide.key} className={slide.type === BlushSlide ? 'studio-slide studio-blush' : 'studio-slide'} inert={active !== i}>
           {slide}
         </div>
       ))}
